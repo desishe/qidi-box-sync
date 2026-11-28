@@ -13,7 +13,7 @@ wheels = [
 
 [[package]]
 name = "qidi-box-sync"
-version = "0.8.0"
+version = "1.0.0b1"
 source = { virtual = "." }
 
 [package.dev-dependencies]

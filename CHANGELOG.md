@@ -1,8 +1,13 @@
 # Changelog
 
-## 0.8.0 — not released
+Versions: the plugin and Python use PEP 440 (`1.0.0b1`), git tags and releases — Semantic Versioning
+(`v1.0.0-beta.1`); both name the same version.
 
-The first version in this repository (developed before inside the author's QIDI Q2 project).
+## 1.0.0-beta.1 (1.0.0b1) — not released
+
+The first public beta. Before it the plugin was developed inside the author's QIDI Q2 project as 0.8.0.
+
+- A zip to install by hand (`pack.py`): the folder for `orca_plugins/`, the license, `INSTALL.txt`.
 
 - Tab **Q2 QidiBox**: Box slots, My profiles, Filament list on the printer, Fluidd patch, How to use.
 - Box slots: profiles matched by the profile code (`box_code` in the notes), the material code or the material type;
