@@ -335,7 +335,7 @@ class BuildTest(unittest.TestCase):
             self.assertTrue(hasattr(module, 'QidiBoxSync'))
             self.assertTrue(hasattr(module, 'BoxTab'))
             module.Lang.code = 'ru'
-            self.assertEqual(module._('Yours:'), 'Ваши:')
+            self.assertEqual(module._('User presets:'), 'Пользовательские:')
         finally:
             os.remove(path)
 

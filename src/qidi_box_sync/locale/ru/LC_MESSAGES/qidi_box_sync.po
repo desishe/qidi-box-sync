@@ -4,12 +4,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: ru\n"
 
-msgid "Sync Box filaments"
-msgstr "Синхронизировать пластики Box"
-
-msgid "After Orca's filament sync."
-msgstr "После штатной синхронизации Orca."
-
 msgid "Box filaments → Prepare"
 msgstr "Пластики Box → «Подготовка»"
 
@@ -55,9 +49,6 @@ msgstr "профиль не найден"
 msgid "— not changed"
 msgstr "— не меняю"
 
-msgid "Profiles to change: %d. Colours stay as they are."
-msgstr "Поменяется профилей: %d. Цвета остаются как есть."
-
 msgid "Nothing to change."
 msgstr "Менять нечего."
 
@@ -81,9 +72,6 @@ msgstr "Пластик %d: %s"
 
 msgid "Filament %d: could not set %s (%s)"
 msgstr "Пластик %d: не удалось поставить %s (%s)"
-
-msgid "Profiles set: %d"
-msgstr "Поставлено профилей: %d"
 
 msgid "Error: %s"
 msgstr "Ошибка: %s"
@@ -145,21 +133,6 @@ msgstr "Список отправлен, принтер перезагружае
 msgid "The list was not built: %s"
 msgstr "Список не собран: %s"
 
-msgid "The printer needs a one-time setup"
-msgstr "Нужна разовая настройка принтера"
-
-msgid "The plugin needs access to the filament list on the printer."
-msgstr "Плагину нужен доступ к списку пластиков на принтере."
-
-msgid "The plugin needs access to the Fluidd folder on the printer."
-msgstr "Плагину нужен доступ к папке Fluidd на принтере."
-
-msgid "The setup is done once and takes about a minute. The printer must not be printing."
-msgstr "Настройка делается один раз и занимает около минуты. Принтер в это время не должен печатать."
-
-msgid "After a firmware update the setup has to be done again — the plugin will offer it."
-msgstr "После обновления прошивки настройку придётся повторить — плагин сам предложит."
-
 msgid "Details"
 msgstr "Подробнее"
 
@@ -169,26 +142,11 @@ msgstr "Плагин положит на принтер маленький сл�
 msgid "Klipper restarts."
 msgstr "Klipper перезапустится."
 
-msgid "The plugin opens the access and deletes the service file."
-msgstr "Плагин откроет доступ и удалит служебный файл."
-
-msgid "Klipper restarts again."
-msgstr "Klipper перезапустится ещё раз."
-
-msgid "If Klipper does not start with the file, the plugin deletes it by itself."
-msgstr "Если Klipper с файлом не запустится, плагин сам удалит файл."
-
-msgid "Set up"
-msgstr "Настроить"
-
 msgid "printer.cfg has no [include klipper-macros-qd/*.cfg]: this firmware is not supported."
 msgstr "В printer.cfg нет [include klipper-macros-qd/*.cfg]: эта прошивка не поддерживается."
 
 msgid "Klipper did not start with the helper file (%s). The file was deleted, Klipper restarted."
 msgstr "Klipper не запустился с вспомогательным файлом (%s). Файл удалён, Klipper перезапущен."
-
-msgid "The link did not appear. The helper file was deleted."
-msgstr "Ссылка не появилась. Вспомогательный файл удалён."
 
 msgid "%s: several box_code in the notes"
 msgstr "%s: в заметках несколько box_code"
@@ -213,9 +171,6 @@ msgstr "код %s записи реестра «%s» без профиля за�
 
 msgid "code %s of \"%s\" is taken by a factory record"
 msgstr "код %s записи «%s» занят заводской записью"
-
-msgid "%s: filament_vendor \"%s\" is not the first word of the name"
-msgstr "%s: filament_vendor «%s» не совпадает с первым словом имени"
 
 msgid "%s: no \"%s\" in the built-in list to copy"
 msgstr "%s: во встроенном списке нет записи «%s» для образца"
@@ -304,26 +259,8 @@ msgstr "Слот"
 msgid "empty"
 msgstr "пусто"
 
-msgid "A code links your profile to a spool in the Box. After changing codes, update the filament list on the printer."
-msgstr "Код связывает ваш профиль с катушкой в Box. После смены кодов обновите список пластиков на принтере."
-
 msgid "Filament list on the printer"
 msgstr "Список пластиков на принтере"
-
-msgid "The printer screen and the Box offer only filaments from this list."
-msgstr "Экран принтера и Box предлагают только пластики из этого списка."
-
-msgid "Matches your profiles."
-msgstr "Совпадает с вашими профилями."
-
-msgid "Differs from your profiles: %d to add, %d to remove, %d to change."
-msgstr "Отличается от ваших профилей: добавить %d, убрать %d, изменить %d."
-
-msgid "The printer needs a one-time setup: press Upload."
-msgstr "Нужна разовая настройка принтера: нажмите «Отправить на принтер…»."
-
-msgid "Upload…"
-msgstr "Отправить на принтер…"
 
 msgid "Help"
 msgstr "Как пользоваться"
@@ -352,12 +289,6 @@ msgstr "В «Моих профилях» выберите для него «но
 msgid "Orca asks about unsaved changes: press \"Save\"."
 msgstr "Orca спросит про несохранённые изменения — нажмите «Сохранить»."
 
-msgid "In \"Filament list on the printer\" press \"Upload…\", then \"Reboot\": the printer screen and the Box see the new list only after a reboot. If you pressed \"Later\", reboot the printer yourself when it is idle."
-msgstr "В «Списке пластиков на принтере» нажмите «Отправить на принтер…», потом «Перезагрузить»: экран принтера и Box увидят новый список только после перезагрузки. Если нажали «Позже», перезагрузите принтер сами, когда он свободен."
-
-msgid "On the printer screen pick this filament for the slot."
-msgstr "На экране принтера выберите этот пластик для слота."
-
 msgid "In Orca press the filament sync."
 msgstr "В Orca нажмите синхронизацию пластиков."
 
@@ -382,17 +313,11 @@ msgstr "Плагин занят, повторите чуть позже."
 msgid "How to name a filament profile"
 msgstr "Как назвать профиль пластика"
 
-msgid "Name it \"Vendor Filament\", for example \"Elegoo PLA Matte\"."
-msgstr "Имя — «Производитель Пластик», например «Elegoo PLA Matte»."
-
 msgid "The first word is the vendor: one word, exactly as in the Vendor field of the profile."
 msgstr "Первое слово — производитель: одним словом, точно как в поле «Производитель» профиля."
 
 msgid "The printer screen splits the name at the first space: \"Elegoo\" is the vendor, \"PLA Matte\" is the filament."
 msgstr "Экран принтера делит имя по первому пробелу: «Elegoo» — производитель, «PLA Matte» — пластик."
-
-msgid "Everything after \" @\" (for example \"@Qidi Q2 0.4 nozzle\") does not go to the printer."
-msgstr "Всё, что после « @» (например «@Qidi Q2 0.4 nozzle»), на принтер не попадает."
 
 msgid "A profile can be renamed: its code stays, the printer gets the new name with the next upload."
 msgstr "Профиль можно переименовать: код останется, новое имя попадёт на принтер со следующей отправкой."
@@ -408,9 +333,6 @@ msgstr "Список строится по встроенному списку Q
 
 msgid "Built-in QIDI Box list:"
 msgstr "Встроенный список QIDI Box:"
-
-msgid "Yours:"
-msgstr "Ваши:"
 
 msgid "add — %s"
 msgstr "добавить — %s"
@@ -511,9 +433,6 @@ msgstr "Не попадут на принтер, пока не исправле�
 msgid "Restoring the factory list…"
 msgstr "Возвращаю заводской список…"
 
-msgid "Restore the factory list…"
-msgstr "Вернуть заводской список…"
-
 msgid "Restore"
 msgstr "Вернуть"
 
@@ -545,38 +464,8 @@ msgstr "Принтер перезагружается. Это займёт ми�
 msgid "%s read back from the printer differs from the one sent."
 msgstr "%s, прочитанный с принтера, не совпадает с отправленным."
 
-msgid "After that reload the Fluidd page in the browser."
-msgstr "После этого обновите страницу Fluidd в браузере."
-
-msgid "After the installation reload the Fluidd page in the browser. A firmware update brings back the factory Fluidd: then install the card again."
-msgstr "После установки обновите страницу Fluidd в браузере. Обновление прошивки возвращает заводской Fluidd: тогда поставьте карточку заново."
-
-msgid "Brings back the Box card to Fluidd: QIDI removed it in firmware %s. The Fluidd build stays as it is: the plugin adds its own file and one line to index.html."
-msgstr "Возвращает во Fluidd карточку Box: QIDI убрала её в прошивке %s. Сам Fluidd не меняется: плагин добавляет свой файл и одну строку в index.html."
-
 msgid "Details (the index.html difference)"
 msgstr "Подробнее (разница index.html)"
-
-msgid "Files: %s."
-msgstr "Файлы: %s."
-
-msgid "Fix Fluidd on the printer %s"
-msgstr "Починка Fluidd на принтере %s"
-
-msgid "Fluidd gets the Box card back: QIDI removed it in firmware %s. The Fluidd build is not changed: the plugin puts its files into fluidd/%s/ and adds one line to fluidd/index.html."
-msgstr "Во Fluidd вернётся карточка Box: QIDI убрала её в прошивке %s. Сам Fluidd не меняется: плагин кладёт свои файлы в fluidd/%s/ и добавляет одну строку в fluidd/index.html."
-
-msgid "Fluidd goes back to the factory one of firmware %s: the line leaves fluidd/index.html, the folder fluidd/%s/ is deleted."
-msgstr "Fluidd станет заводским для прошивки %s: строка уйдёт из fluidd/index.html, папка fluidd/%s/ удалится."
-
-msgid "Fluidd is fixed. Reload the Fluidd page in the browser."
-msgstr "Fluidd починен. Обновите страницу Fluidd в браузере."
-
-msgid "Fluidd is the factory one again. Reload the Fluidd page in the browser."
-msgstr "Fluidd снова заводской. Обновите страницу Fluidd в браузере."
-
-msgid "Fluidd on the printer is already like this."
-msgstr "Fluidd на принтере уже такой."
 
 msgid "Fluidd on the printer is not the one of firmware %s: it was updated or changed by someone else. The plugin does not touch it."
 msgstr "Fluidd на принтере не тот, что в прошивке %s: его обновили или изменил кто-то другой. Плагин его не трогает."
@@ -584,56 +473,11 @@ msgstr "Fluidd на принтере не тот, что в прошивке %s:
 msgid "Install"
 msgstr "Установить"
 
-msgid "Installed, but these files differ from the plugin: %s."
-msgstr "Установлен, но эти файлы отличаются от файлов плагина: %s."
-
-msgid "Installed, the files are as in the plugin."
-msgstr "Установлен, файлы такие же, как в плагине."
-
-msgid "Installed. The plugin has no Fluidd files to compare with."
-msgstr "Установлен. В плагине нет файлов Fluidd, сравнить не с чем."
-
-msgid "Installing the Fluidd card…"
-msgstr "Ставлю карточку во Fluidd…"
-
-msgid "Install…"
-msgstr "Установить…"
-
 msgid "Not installed."
 msgstr "Не установлен."
 
-msgid "Not installed. The first installation sets up access to the Fluidd folder."
-msgstr "Не установлен. Первая установка откроет доступ к папке Fluidd."
-
 msgid "Remove"
 msgstr "Убрать"
-
-msgid "Remove the Fluidd fix on the printer %s"
-msgstr "Убрать починку Fluidd на принтере %s"
-
-msgid "Remove…"
-msgstr "Убрать…"
-
-msgid "Removing the Fluidd card…"
-msgstr "Убираю карточку из Fluidd…"
-
-msgid "The plugin has no Fluidd files."
-msgstr "В плагине нет файлов Fluidd."
-
-msgid "After the installation reload the Fluidd page in the browser. Files uploaded before keep their old details until they are uploaded again. A firmware update brings back the factory Fluidd and Moonraker: then install the patch again."
-msgstr "После установки обновите страницу Fluidd в браузере. Файлы, загруженные раньше, сохраняют старые сведения, пока их не загрузить заново. Обновление прошивки возвращает заводские Fluidd и Moonraker: тогда поставьте патч заново."
-
-msgid "Brings back the Box card to Fluidd (QIDI removed it in firmware %s) and adds a print window with the Box slots; Moonraker gives print files the right plate and thumbnails. Installed only with the button."
-msgstr "Возвращает во Fluidd карточку Box (QIDI убрала её в прошивке %s) и добавляет окно печати со слотами Box; Moonraker отдаёт файлам печати верную пластину и миниатюры. Ставится только кнопкой."
-
-msgid "Fluidd and Moonraker are the factory ones again. Reload the Fluidd page in the browser."
-msgstr "Fluidd и Moonraker снова заводские. Обновите страницу Fluidd в браузере."
-
-msgid "Fluidd and Moonraker go back to the factory ones of firmware %s: the line leaves fluidd/index.html, the folder fluidd/%s/ is deleted, metadata.py of Moonraker is the factory one again."
-msgstr "Fluidd и Moonraker станут заводскими для прошивки %s: строка уйдёт из fluidd/index.html, папка fluidd/%s/ удалится, metadata.py в Moonraker снова будет заводским."
-
-msgid "Fluidd gets the Box card back (QIDI removed it in firmware %s) and a print window with the Box slots; Moonraker gives print files the right plate and thumbnails. The Fluidd build is not changed: the plugin puts its files into fluidd/%s/ and adds one line to fluidd/index.html. In Moonraker it replaces one file, metadata.py."
-msgstr "Во Fluidd вернётся карточка Box (QIDI убрала её в прошивке %s) и появится окно печати со слотами Box; Moonraker будет отдавать файлам печати верную пластину и миниатюры. Сам Fluidd не меняется: плагин кладёт свои файлы в fluidd/%s/ и добавляет одну строку в fluidd/index.html. В Moonraker он заменяет один файл, metadata.py."
 
 msgid "Fluidd patch on the printer %s"
 msgstr "Fluidd patch на принтере %s"
@@ -644,17 +488,11 @@ msgstr "Установлен, но отличается от плагина: %s.
 msgid "Installing the Fluidd patch…"
 msgstr "Устанавливаю Fluidd patch…"
 
-msgid "Not installed. The first installation sets up access to the Fluidd and Moonraker folders."
-msgstr "Не установлен. Первая установка откроет доступ к папкам Fluidd и Moonraker."
-
 msgid "Remove the Fluidd patch on the printer %s"
 msgstr "Убрать Fluidd patch на принтере %s"
 
 msgid "Removing the Fluidd patch…"
 msgstr "Убираю Fluidd patch…"
-
-msgid "The Fluidd patch is installed. Reload the Fluidd page in the browser."
-msgstr "Fluidd patch установлен. Обновите страницу Fluidd в браузере."
 
 msgid "The Fluidd patch on the printer is already like this."
 msgstr "Fluidd patch на принтере уже такой."
@@ -665,14 +503,8 @@ msgstr "Ссылка %s не появилась. Служебный файл у�
 msgid "The plugin has no Fluidd patch files."
 msgstr "В плагине нет файлов Fluidd patch."
 
-msgid "The plugin needs access to Fluidd, Moonraker and the filament list on the printer."
-msgstr "Плагину нужен доступ к Fluidd, Moonraker и списку пластиков на принтере."
-
 msgid "metadata.py of Moonraker on the printer is neither the factory one of firmware %s nor the plugin's: it was changed by someone else. The plugin does not touch it."
 msgstr "metadata.py в Moonraker на принтере не заводской для прошивки %s и не из плагина: его изменил кто-то другой. Плагин его не трогает."
-
-msgid "The plugin needs access on the printer:"
-msgstr "Плагину нужен доступ на принтере:"
 
 msgid "to the filament list: to upload your filaments to the printer; the print window of the Fluidd patch picks slots by this list too"
 msgstr "к списку пластиков — чтобы отправлять на принтер ваши пластики; по этому же списку окно печати Fluidd patch подбирает слоты"
@@ -680,26 +512,17 @@ msgstr "к списку пластиков — чтобы отправлять �
 msgid "to Fluidd: to put in the Box card and the print window"
 msgstr "к Fluidd — чтобы установить карточку Box и окно печати"
 
-msgid "to Moonraker: to replace the file that gives print files their plate and pictures"
-msgstr "к Moonraker — чтобы заменить файл, который отдаёт файлам печати пластину и картинки"
-
 msgid "\"Fluidd patch\" brings back to Fluidd the Box controls QIDI removed in firmware %s."
 msgstr "«Fluidd patch» возвращает во Fluidd управление Box, которое QIDI убрала в прошивке %s."
 
 msgid "A firmware update removes the patch. Install it again when the plugin supports the new firmware."
 msgstr "После обновления прошивки патч пропадёт. Установите его снова, когда плагин будет поддерживать новую прошивку."
 
-msgid "After the installation reload the Fluidd page in the browser. Files uploaded before get the right plate and pictures once they are uploaded again."
-msgstr "После установки обновите страницу Fluidd в браузере. Файлы, загруженные раньше, получат верную пластину и картинки, когда их загрузить заново."
-
 msgid "Brings back to Fluidd the Box controls QIDI removed in firmware %s."
 msgstr "Возвращает во Fluidd управление Box, которое QIDI убрала в прошивке %s."
 
 msgid "Fluidd and Moonraker will be as they came from the factory: the Box card and the slot choice at printing leave Fluidd."
 msgstr "Fluidd и Moonraker станут такими, какими были с завода: карточка Box и выбор слотов при печати из Fluidd уйдут."
-
-msgid "Fluidd gets back the Box card and the slot choice at printing, and print files get the right plate and pictures. Fluidd itself is not changed: the plugin only adds its own file to it."
-msgstr "Во Fluidd вернутся карточка Box и выбор слотов при печати, у файлов печати будут верная пластина и картинки. Сам Fluidd не меняется: плагин только добавляет к нему свой файл."
 
 msgid "Good to know"
 msgstr "Хорошо знать"
@@ -713,9 +536,6 @@ msgstr "Как убрать"
 msgid "If someone has already changed Fluidd on the printer, the plugin does not touch it and says why."
 msgstr "Если Fluidd на принтере уже кто-то менял, плагин его не тронет и объяснит почему."
 
-msgid "Not installed. The first installation asks for a one-time setup of the printer."
-msgstr "Не установлен. Первая установка попросит разовую настройку принтера."
-
 msgid "On the main page, a Box card: what is in each slot, which slot is in the head, humidity and temperature in the Box."
 msgstr "На главной странице — карточка Box: что лежит в каждом слоте, какой слот сейчас в голове, влажность и температура в Box."
 
@@ -725,17 +545,8 @@ msgstr "На экране принтера выберите этот пласт�
 msgid "Plates 2, 3 and further print right, files get their pictures."
 msgstr "Пластины 2, 3 и дальше печатаются правильно, у файлов появляются картинки."
 
-msgid "Press \"Install…\". The first time the plugin asks for a one-time setup of access on the printer: about a minute, the printer must not be printing."
-msgstr "Нажмите «Установить…». В первый раз плагин попросит разовую настройку доступа на принтере: это около минуты, принтер в это время не должен печатать."
-
-msgid "Press \"Remove…\": Fluidd is as it came from the factory again."
-msgstr "Нажмите «Убрать…»: Fluidd станет таким, каким был с завода."
-
 msgid "Printing from Fluidd opens a window that shows which filament of the file comes from which slot. The slots are picked by themselves, you can change them."
 msgstr "При печати из Fluidd откроется окно: в нём видно, какой пластик файла из какого слота пойдёт. Слоты подбираются сами, их можно поменять."
-
-msgid "Reload the Fluidd page in the browser."
-msgstr "Обновите страницу Fluidd в браузере."
 
 msgid "See in the window what changes and press \"Install\"."
 msgstr "Посмотрите в окне, что изменится, и нажмите «Установить»."
@@ -758,41 +569,14 @@ msgstr "Что появится во Fluidd"
 msgid "Will be written: %s."
 msgstr "Будут записаны: %s."
 
-msgid "The plugin does not see the list on the printer yet. The first upload asks for a one-time setup of the printer."
-msgstr "Плагин пока не видит список на принтере: сначала нужна разовая настройка принтера."
-
-msgid "The printer is set up. Check the list and upload it."
-msgstr "Принтер настроен. Проверьте список и отправьте его."
-
-msgid "The printer is set up. Now the Fluidd patch can be installed."
-msgstr "Принтер настроен. Теперь можно установить Fluidd patch."
-
-msgid "Setting up the printer: Klipper restarts twice, about a minute…"
-msgstr "Настраиваю принтер: Klipper дважды перезапустится, это около минуты…"
-
 msgid "If Klipper does not start with the file, the plugin deletes it and restarts Klipper."
 msgstr "Если Klipper не запустится с этим файлом, плагин удалит его и перезапустит Klipper."
-
-msgid "Setting up the printer: Klipper restarts, under a minute…"
-msgstr "Настраиваю принтер: Klipper перезапускается, это меньше минуты…"
 
 msgid "Details (the command for Moonraker)"
 msgstr "Подробнее (команда для Moonraker)"
 
 msgid "To put metadata.py into Moonraker, Klipper restarts once. The printer must not be printing."
 msgstr "Чтобы положить metadata.py в Moonraker, Klipper один раз перезапустится. Принтер в это время не должен печатать."
-
-msgid "The plugin does not see the list on the printer yet: a one-time setup of the printer comes first."
-msgstr "Плагин пока не видит список на принтере: сначала нужна разовая настройка принтера."
-
-msgid "Not installed: a one-time setup of the printer comes first."
-msgstr "Не установлен: сначала нужна разовая настройка принтера."
-
-msgid "Set up the printer…"
-msgstr "Настроить принтер…"
-
-msgid "Connect…"
-msgstr "Подключить…"
 
 msgid "The list is not connected yet."
 msgstr "Список ещё не подключён."
@@ -823,9 +607,6 @@ msgstr "Подключено. Проверьте список и отправь�
 
 msgid "Connected. Now the Fluidd patch can be installed."
 msgstr "Подключено. Теперь можно установить Fluidd patch."
-
-msgid "The first time press \"Connect…\": this is done once, takes under a minute, the printer must not be printing. Then press \"Install…\"."
-msgstr "В первый раз нажмите «Подключить…»: это делается один раз, меньше минуты, принтер в это время не должен печатать. Затем нажмите «Установить…»."
 
 msgid "The plugin connects and deletes the service file."
 msgstr "Плагин подключается и удаляет служебный файл."
@@ -866,9 +647,6 @@ msgstr "Отправить на принтер"
 msgid "Restore the factory list"
 msgstr "Вернуть заводской список"
 
-msgid "In \"Filament list on the printer\" press \"Upload to the printer\", then \"Reboot\": the printer screen and the Box see the new list only after a reboot. If you pressed \"Later\", reboot the printer yourself when it is idle."
-msgstr "В «Списке пластиков на принтере» нажмите «Отправить на принтер», потом «Перезагрузить»: экран принтера и Box увидят новый список только после перезагрузки. Если нажали «Позже», перезагрузите принтер сами, когда он свободен."
-
 msgid "The first time press \"Connect\": this is done once, takes under a minute, the printer must not be printing. Then press \"Install\"."
 msgstr "В первый раз нажмите «Подключить»: это делается один раз, меньше минуты, принтер в это время не должен печатать. Затем нажмите «Установить»."
 
@@ -905,23 +683,11 @@ msgstr "Пока принтер перезагружается, вкладка �
 msgid "No vendor"
 msgstr "Без производителя"
 
-msgid "Custom:"
-msgstr "Пользовательские:"
-
-msgid "The plugin is a tool, not an insurance policy: you use it at your own risk, and its author does not answer for a printer harmed by wrong use. We warned you."
-msgstr "Плагин — инструмент, а не страховой полис: пользуетесь вы им на свой страх и риск, и за принтер, пострадавший от неверного обращения, автор ответа не держит. Мы вас предупреждали."
-
 msgid "User presets:"
 msgstr "Пользовательские:"
 
-msgid "Your printer, your decisions: you use the plugin at your own risk, and its author takes no responsibility for damage from wrong use. We warned you."
-msgstr "Принтер ваш, и решения ваши: плагином вы пользуетесь на свой страх и риск, а за поломки от неверного обращения автор ответственности не несёт. Мы вас предупреждали."
-
 msgid "Your printer, your call: use the plugin at your own risk; the author takes no responsibility for damage caused by misuse. You have been warned."
 msgstr "Принтер ваш, и решения ваши: плагином вы пользуетесь на свой страх и риск, а за поломки от неверного обращения автор ответственности не несёт. Мы вас предупреждали."
-
-msgid "by material type (%s is not turned on in Orca)"
-msgstr "по типу материала (%s не включён в Orca)"
 
 msgid "%s is not turned on in Orca"
 msgstr "%s не включён в Orca"
@@ -931,9 +697,6 @@ msgstr "Поменяется профилей: %d; снимите галочку
 
 msgid "Nothing ticked, nothing changed."
 msgstr "Ничего не отмечено, ничего не изменилось."
-
-msgid "%s is not turned on in Orca: turn it on with \"Add/Remove filament\" in the filament list"
-msgstr "%s не включён в Orca: включите его через «Выбрать материалы» в списке материала"
 
 msgid "Red: no profile for the slot, the reason is under \"Found by\"."
 msgstr "Красным — для слота нет профиля, причина в столбце «Как найден»."
@@ -950,17 +713,11 @@ msgstr "В Orca добавлен и подключён ваш Q2, на «Под�
 msgid "On Prepare, in the Filament block, press the filament sync button."
 msgstr "На «Подготовке» в блоке «Материал» нажмите кнопку синхронизации материалов."
 
-msgid "In the window \"Synchronize AMS filaments\" open the advanced settings, tick \"Add unused AMS filaments to the list\" — then all Box slots come into the project — and press \"Sync\"."
-msgstr "В окне «Синхронизировать материалы в AMS» откройте «Расширенные настройки», отметьте «Добавить незадействованные материалы из AMS в список» — тогда в проект попадут все слоты Box — и нажмите «Синхронизировать»."
-
 msgid "The plugin picks your profiles by the code of each slot and shows a window with the changes: untick those to leave as they are and press \"Apply\". Red rows have no profile, the reason is under \"Found by\". The plugin does not set colours: Orca's sync does."
 msgstr "Плагин подберёт ваши профили по коду каждого слота и покажет окно с заменами: снимите галочки у тех, что оставить как есть, и нажмите «Применить». Красные строки — без профиля, причина в столбце «Как найден». Цвета плагин не выставляет: их ставит синхронизация Orca."
 
 msgid "If the window did not show, press \"Put into the project\" in \"Box slots\"."
 msgstr "Если окно не появилось, нажмите «Поставить в проект» в разделе «Слоты Box»."
-
-msgid "In the window \"Synchronize AMS Filament Information\" open \"Advanced settings\", tick \"Add unused AMS filaments to filaments list.\" — then all Box slots come into the project — and press \"Sync now\"."
-msgstr "В окне «Синхронизировать материалы в AMS» откройте «Расширенные настройки», отметьте «Добавить незадействованные материалы из AMS в список» — тогда в проект попадут все слоты Box — и нажмите «Синхронизировать»."
 
 msgid "With no model on the plate Orca at once puts a filament for each Box slot into the project, 1A, 1B, 1C, 1D in order, with their colours. With a model the window \"Synchronize AMS Filament Information\" opens. There Orca matches slots by type and colour, so identical slots (same type and colour) come into the project as one filament. Open \"Advanced settings\", tick \"Add unused AMS filaments to filaments list.\" and press \"Synchronize now\"."
 msgstr "Без модели на столе Orca сразу заведёт в проект по пластику на каждый слот Box, по порядку 1A, 1B, 1C, 1D, с их цветами. С моделью откроется окно «Синхронизировать материалы в AMS». В нём Orca подбирает слоты по типу и цвету, поэтому одинаковые слоты (тот же тип и цвет) попадут в проект одним пластиком. Откройте «Расширенные настройки», отметьте «Добавить незадействованные материалы из AMS в список» и нажмите «Синхронизировать»."
