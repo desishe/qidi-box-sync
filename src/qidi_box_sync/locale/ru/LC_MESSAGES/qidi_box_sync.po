@@ -916,3 +916,34 @@ msgstr "Принтер ваш, и решения ваши: плагином вы
 
 msgid "Your printer, your call: use the plugin at your own risk; the author takes no responsibility for damage caused by misuse. You have been warned."
 msgstr "Принтер ваш, и решения ваши: плагином вы пользуетесь на свой страх и риск, а за поломки от неверного обращения автор ответственности не несёт. Мы вас предупреждали."
+
+msgid "by material type (%s is not turned on in Orca)"
+msgstr "по типу материала (%s не включён в Orca)"
+
+msgid "%s is not turned on in Orca"
+msgstr "%s не включён в Orca"
+
+msgid "Profiles to change: %d; untick those to leave as they are. Colours stay as they are."
+msgstr "Поменяется профилей: %d; снимите галочку у тех, что оставить как есть. Цвета остаются как есть."
+
+msgid "Nothing ticked, nothing changed."
+msgstr "Ничего не отмечено, ничего не изменилось."
+
+msgid "%s is not turned on in Orca: turn it on with \"Add/Remove filament\" in the filament list"
+msgstr "%s не включён в Orca: включите его через «Выбрать материалы» в списке материала"
+
+msgid "Red: no profile for the slot, the reason is under \"Found by\"."
+msgstr "Красным — для слота нет профиля, причина в столбце «Как найден»."
+
+msgid "— already there"
+msgstr "— уже стоит"
+
+msgid "A profile not turned on in Orca: turn it on with \"Add/Remove filament\" in the filament list."
+msgstr "Профиль не включён в Orca — включите его через «Выбрать материалы» в списке материала."
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "the slot by order among %s"
+msgstr "слот по порядку среди %s"
+

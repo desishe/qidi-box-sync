@@ -10,11 +10,14 @@ class ProfileMatcher:
 
     Order: 1) your profile with that box_code in its notes; 2) the Orca system profile for that QIDI code
     (data/qidi_codes.json), system profiles only — your profiles inherit the filament_id of their system parent,
-    so they must not slip in here; 3) Generic <type>. More than one match on a step — the slot is left alone."""
+    so they must not slip in here; 3) Generic <type>. More than one match on a step — the slot is left alone.
+    System profiles count only when they are turned on in Orca: Orca puts no hidden profile into the project. When the
+    profile for the code is turned off, the slot is left alone with a hint to turn it on."""
 
     def __init__(self, profiles, qidi_codes):
         self.profiles = profiles
-        self.system = [p for p in profiles if p.is_system]
+        self.hidden = [p for p in profiles if p.is_system and not p.is_visible]
+        self.system = [p for p in profiles if p.is_system and p.is_visible]
         self.qidi_codes = qidi_codes
 
     @classmethod
@@ -35,6 +38,9 @@ class ProfileMatcher:
                 return found[0], _('by material code')
             if len(found) > 1:
                 return None, _('ambiguous: %s') % ', '.join(found)
+            if any(p.base == entry['profile'] for p in self.hidden):
+                # the right profile exists, only turned off: no Generic instead of it (decision of the author)
+                return None, _('%s is not turned on in Orca') % entry['profile']
         found = [p.name for p in self.system if p.base == 'Generic ' + slot['type']]
         if len(found) == 1:
             return found[0], _('by material type')

@@ -35,6 +35,7 @@ TAB_CSS = """
   .head p { margin: 3px 0 0; max-width: 680px; }
   .card table { width: 100%; }
   .card th:last-child, .card td:last-child { padding-right: 0; }
+  .card td:last-child { white-space: normal; }
   .result { border-left: 3px solid var(--qb-ok); padding: 8px 12px; margin: 0 0 16px; white-space: pre-line;
             background: var(--qb-card); }
   .result.error { border-left-color: var(--qb-alert); }
@@ -133,8 +134,13 @@ function render() {
   $('slots').innerHTML = problem ? '<p class="' + (S.waiting ? 'muted' : 'level-error') + '">' + esc(problem) + '</p>' :
     '<table>' + head([T.slot, '', T.loaded, T.code, T.profile, T.found]) + (S.slots || []).map(function (s) {
       return row([esc(s.label), s.present ? '<span class="swatch" style="background:' + esc(s.color) + '"></span>' : '',
-                  s.present ? esc(s.loaded) : muted(T.empty), esc(s.code), esc(s.profile), muted(s.how)]);
-    }).join('') + '</table>';
+                  s.present ? esc(s.loaded) : muted(T.empty), esc(s.code), esc(s.profile),
+                  // a spool without a profile: the reason in red, as in the window of the sync
+                  s.present && !s.profile ? '<span class="level-error">' + esc(s.how) + '</span>' : muted(s.how)]);
+    }).join('') + '</table>' +
+    // a spool without a profile: how to fix it, once under the table
+    ((S.slots || []).some(function (s) { return s.present && !s.profile; }) ?
+      '<p class="level-error">' + esc(T.turn_on) + '</p>' : '');
   var codes = S.codes || [];
   $('codes').innerHTML = codes.length ?
     '<table>' + head([T.profile, T.type, T.code]) + codes.map(function (c) {
@@ -262,6 +268,7 @@ def tab_page():
         'of': _('%d of %d'),
         'ours': _('User presets:'),
         'no_vendor': _('No vendor'),
+        'turn_on': _('A profile not turned on in Orca: turn it on with "Add/Remove filament" in the filament list.'),
         'invalid': _('Not sent to the printer until fixed:'),
     }
 

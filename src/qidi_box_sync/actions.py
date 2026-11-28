@@ -66,26 +66,33 @@ class SlotSync:
             return Result(_('The project does not look like a filament sync result, left alone.'), 'quiet')
 
         rows, plan, matched = [], [], []
+        used = set()  # slots already given to a filament of the project
         for i, now in enumerate(current):
-            found = like[i] if i < len(like) else []
+            # slots of the same colour and type cannot be told apart: Orca's sync puts the slots into the project in
+            # their order, so they are given in that order too, each to one filament
+            found = [s for s in (like[i] if i < len(like) else []) if s['label'] not in used]
             target = None
-            if len({s['code'] for s in found}) == 1:
+            if found:
                 s = found[0]
+                used.add(s['label'])
                 target, how = matcher.find(s)
+                if len({x['code'] for x in found}) > 1:
+                    how += ' · ' + _('the slot by order among %s') % ', '.join(x['label'] for x in found)
                 rows.append(
                     (
                         '%d ← %s  %s' % (i + 1, s['label'], s['code']),
                         '#' + s['color'].lstrip('#')[:6],
                         '%s %s' % (s['vendor'], s['name']),
                         now,
-                        target or _('— not changed'),
+                        _('— already there') if target and target == now else target or _('— not changed'),
                         how,
+                        target is None,  # no profile for the slot: red in the window
                     )
                 )
                 if target:
                     matched.append((i + 1, target, s))
             else:
-                how = _('ambiguous: %s') % ', '.join(s['label'] for s in found) if found else _('slot not found')
+                how = _('slot not found')
                 rows.append(
                     (
                         '%d' % (i + 1),
@@ -94,14 +101,33 @@ class SlotSync:
                         now,
                         _('— not changed'),
                         how,
+                        True,
                     )
                 )
             if target and target != now:
                 plan.append((i + 1, target))
-        if not plan:
+        bad = any(r[6] for r in rows)
+        if not plan and not bad:
             return Result(_('Nothing to change.'), 'quiet' if auto else 'info')
-        if not Window.plan(rows, _('Profiles to change: %d. Colours stay as they are.') % len(plan)):
-            return Result(_('Cancelled.'), 'quiet')
+        # the window shows a slot without a profile even when nothing changes: the person has to fix it
+        note = (
+            _('Profiles to change: %d; untick those to leave as they are. Colours stay as they are.') % len(plan)
+            if plan
+            else _('Nothing to change.')
+        )
+        if bad:
+            note += ' ' + _('Red: no profile for the slot, the reason is under "Found by".')
+            note += ' ' + _(
+                'A profile not turned on in Orca: turn it on with "Add/Remove filament" in the filament list.'
+            )
+        chosen = Window.plan(rows, note, {number for number, _target in plan})
+        if chosen is None or not plan:
+            return Result(_('Cancelled.') if plan else _('Nothing to change.'), 'quiet')
+        # only the ticked filaments change
+        plan = [(number, name) for number, name in plan if number in chosen]
+        matched = [m for m in matched if m[0] in chosen]
+        if not plan:
+            return Result(_('Nothing ticked, nothing changed.'), 'info')
         if use_slot_link:
             return cls.slot_link(matched)
 

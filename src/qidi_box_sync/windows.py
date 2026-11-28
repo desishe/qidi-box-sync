@@ -65,6 +65,7 @@ WINDOW_CSS = (
   .change details { margin: 2px 0 2px 16px; } .change summary { color: var(--orca-fg); }
   .change details p, .change > p { margin: 2px 0 2px 16px; }
   .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  tr.bad td { color: var(--qb-alert); }
 </style>"""
     % COMMON_CSS
 )
@@ -253,18 +254,18 @@ class Window:
 
     @staticmethod
     def page(title, body, ok, cancel=None, ok_js='orca.submit({ok: true})'):
-        """Title, ready HTML body, buttons at the bottom right. Orca zeroes the body margin: spacing is on .wrap."""
-        return """<!doctype html><html><head><meta charset="utf-8">%s</head><body><div class="wrap"><h3>%s</h3>%s
-<div class="buttons"><button onclick="%s">%s</button>
-<button class="secondary" onclick="orca.submit({ok: false})">%s</button></div>
-</div></body></html>""" % (
-            WINDOW_CSS,
-            html.escape(title),
-            body,
-            html.escape(ok_js),
-            html.escape(ok),
-            html.escape(cancel or _('Cancel')),
+        """Title, ready HTML body, buttons at the bottom right. Orca zeroes the body margin: spacing is on .wrap.
+
+        cancel=False — no second button (a window that only tells something)."""
+        second = (
+            ''
+            if cancel is False
+            else ' <button class="secondary" onclick="orca.submit({ok: false})">%s</button>'
+            % html.escape(cancel or _('Cancel'))
         )
+        return """<!doctype html><html><head><meta charset="utf-8">%s</head><body><div class="wrap"><h3>%s</h3>%s
+<div class="buttons"><button onclick="%s">%s</button>%s</div>
+</div></body></html>""" % (WINDOW_CSS, html.escape(title), body, html.escape(ok_js), html.escape(ok), second)
 
     @staticmethod
     def show(page, width, height):
@@ -295,18 +296,59 @@ class Window:
         return (cls.show(cls.page(title, body, ok, cancel), 820, height) or {}).get('ok')
 
     @classmethod
-    def plan(cls, rows, note):
-        """The plan of Box filaments -> project: rows of (filament ← slot, colour, printer, now, will be, how)."""
+    def plan(cls, rows, note, changes):
+        """The plan of Box filaments -> project: rows of (filament ← slot, colour, printer, now, will be, how, no
+        profile — red), one per project filament in order; changes — numbers of the filaments that change, each with a tick, on.
+
+        The numbers still ticked when Apply was pressed, or None when cancelled."""
         trs = ''.join(
-            '<tr><td>%s</td><td><span class="swatch" style="background:%s"></span></td><td>%s</td><td>%s</td>'
-            '<td>%s</td><td>%s</td></tr>' % tuple(html.escape(str(x)) for x in r)
-            for r in rows
+            '<tr%s><td>%s</td><td>%s</td><td><span class="swatch" style="background:%s"></span></td><td>%s</td>'
+            '<td>%s</td><td>%s</td><td>%s</td></tr>'
+            % (
+                ' class="bad"' if r[6] else '',
+                # ticked unless the row has no profile (red): that one cannot be ticked
+                '<input type="checkbox" disabled>' if r[6] else '<input type="checkbox" data-n="%d" checked>' % (i + 1),
+                *(html.escape(str(x)) for x in r[:6]),
+            )
+            for i, r in enumerate(rows)
         )
-        head = ''.join(
+        head = '<th><input type="checkbox" id="all" checked></th>' + ''.join(
             '<th>%s</th>' % html.escape(h)
-            for h in (_('Filament ← slot'), '', _('On the printer'), _('Now in project'), _('Will be'), _('Found by'))
+            for h in (
+                _('Filament ← slot'),
+                '',
+                _('On the printer'),
+                _('Now in project'),
+                _('Will be'),
+                _('Found by'),
+            )
         )
-        body = '<table><tr>%s</tr>%s</table>%s' % (head, trs, para(note))
-        return (
-            cls.show(cls.page(_('Box filaments → Prepare'), body, _('Apply')), 940, 250 + 36 * len(rows)) or {}
-        ).get('ok')
+        # the tick in the head: all rows on or off; it shows "partly" when only some are ticked
+        script = """<script>
+var all = document.getElementById('all'), rows = Array.from(document.querySelectorAll('[data-n]'));
+function mark() {
+  var on = rows.filter(function (b) { return b.checked; }).length;
+  all.checked = rows.length > 0 && on === rows.length;
+  all.indeterminate = on > 0 && on < rows.length;
+  all.disabled = !rows.length;
+}
+all.onchange = function () { rows.forEach(function (b) { b.checked = all.checked; }); mark(); };
+rows.forEach(function (b) { b.onchange = mark; });
+mark();
+</script>"""
+        body = '<table class="plan"><tr>%s</tr>%s</table>%s%s' % (head, trs, para(note), script)
+        ok_js = (
+            'orca.submit({ok: true, chosen: Array.from(document.querySelectorAll("[data-n]:checked"), '
+            'function (i) { return Number(i.dataset.n); })})'
+        )
+        if changes:
+            page = cls.page(_('Box filaments → Prepare'), body, _('Apply'), ok_js=ok_js)
+        else:  # nothing to change: the window only shows why
+            page = cls.page(_('Box filaments → Prepare'), body, _('Close'), cancel=False)
+        # the size by the text, measured on the window in Orca: about 7 px a character of the widest cell of each
+        # column; the note under the table wraps at about 100 characters a line
+        heads = (_('Filament ← slot'), _('On the printer'), _('Now in project'), _('Will be'), _('Found by'))
+        chars = sum(max([len(h)] + [len(str(r[k])) for r in rows]) for h, k in zip(heads, (0, 2, 3, 4, 5), strict=True))
+        lines = -(-len(note) // 100)
+        data = cls.show(page, min(1500, 260 + 7 * chars), 210 + 36 * len(rows) + 21 * lines) or {}
+        return data.get('chosen', []) if data.get('ok') else None

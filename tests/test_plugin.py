@@ -20,6 +20,7 @@ import build
 from qidi_box_sync.actions import BaseUpload
 from qidi_box_sync.filament_base import FactorySelection, FilamentBase
 from qidi_box_sync.fluidd import ANCHOR, FluiddFix, copy_cfg_text, script_line
+from qidi_box_sync.matching import ProfileMatcher
 from qidi_box_sync.notes import CODE_LINE_RE, escape, unescape, with_code
 from qidi_box_sync.orca_app import Profile
 from qidi_box_sync.paths import Paths
@@ -221,6 +222,24 @@ class FilamentBaseTest(unittest.TestCase):
 
 
 FACTORY_INDEX = os.path.join(HERE, 'data', 'fluidd', 'index.factory.html')  # ~/fluidd/index.html of 01.01.03.04
+
+
+class MatcherTest(unittest.TestCase):
+    def test_hidden_system_profile(self):
+        """A system profile not turned on in Orca is never put into the project: the slot is left alone, with why."""
+
+        def system(name, visible=True):
+            return Profile(fake_orca.FakePreset(name, system=True, visible=visible))
+
+        codes = {'QFA00': {'profile': 'QIDI PLA Basic'}}
+        slot = {'code': 'QFA00', 'type': 'PLA'}
+        generic = system('Generic PLA @Qidi Q2 0.4 nozzle')
+        matcher = ProfileMatcher([system('QIDI PLA Basic @Qidi Q2 0.4 nozzle', visible=False), generic], codes)
+        profile, how = matcher.find(slot)
+        self.assertIsNone(profile)  # no Generic instead of the turned off profile
+        self.assertIn('QIDI PLA Basic is not turned on in Orca', how)
+        matcher = ProfileMatcher([system('QIDI PLA Basic @Qidi Q2 0.4 nozzle'), generic], codes)
+        self.assertEqual(matcher.find(slot), ('QIDI PLA Basic @Qidi Q2 0.4 nozzle', 'by material code'))
 
 
 class FluiddTest(unittest.TestCase):
