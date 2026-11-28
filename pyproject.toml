@@ -1,7 +1,7 @@
 [project]
 name = "qidi-box-sync"
 version = "1.0.0b1"
-description = "Puts your filament profiles into the QIDI Box slots by the filament code of each slot, gives your profiles their Box codes, keeps the filament list on the printer up to date and brings back to Fluidd the Box controls QIDI removed (Fluidd patch). QIDI Q2 only. All of it is on the Q2 QidiBox tab."
+description = "Puts your filament profiles into the QIDI Box slots by the filament code of each slot, gives your profiles their Box codes, keeps the filament list on the printer up to date and brings back to Fluidd the Box controls QIDI removed (Fluidd patch). QIDI Q2 on firmware 01.01.03.04, OrcaSlicer 2.5.2 or newer. All of it is on the Q2 QidiBox tab."
 authors = [{ name = "Denis Zharov" }]
 license = "GPL-3.0-or-later"
 requires-python = ">=3.12"
@@ -12,7 +12,11 @@ dependencies = []
 name = "QIDI Box Sync"
 
 [dependency-groups]
-dev = ["babel", "ruff"]
+dev = [
+    "babel",
+    "pillow>=13.0.0",
+    "ruff",
+]
 
 [tool.uv]
 package = false

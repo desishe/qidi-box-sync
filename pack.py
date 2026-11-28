@@ -13,14 +13,14 @@ import install
 
 INSTALL = """QIDI Box Sync {version} - OrcaSlicer plugin for the QIDI Q2 with the QIDI Box
 
-Needs: OrcaSlicer 2.5.2, QIDI Q2 on firmware 01.01.03.04, the printer added in Orca with its network address.
+Needs: OrcaSlicer 2.5.2 or newer, QIDI Q2 on firmware 01.01.03.04, the printer added in Orca with its network address.
 
 1. Unpack the folder qidi_box_sync into %APPDATA%\\OrcaSlicer\\orca_plugins\\
    (create orca_plugins if there is none): you get
    %APPDATA%\\OrcaSlicer\\orca_plugins\\qidi_box_sync\\qidi_box_sync.py
 2. Start OrcaSlicer (or restart it), open File > Plugins, tick QIDI Box Sync to activate it.
 3. Orca asks for permissions: allow them. The tab "Q2 QidiBox" appears next to Prepare, Preview, Device.
-4. On the tab: "How to use".
+4. On the tab: "Help".
 
 Your printer, your call: use the plugin at your own risk; the author takes no responsibility for damage
 caused by misuse. You have been warned.
@@ -29,7 +29,7 @@ caused by misuse. You have been warned.
 
 QIDI Box Sync {version} - плагин OrcaSlicer для QIDI Q2 с QIDI Box
 
-Нужно: OrcaSlicer 2.5.2, QIDI Q2 с прошивкой 01.01.03.04, принтер добавлен в Orca с сетевым адресом.
+Нужно: OrcaSlicer 2.5.2 или новее, QIDI Q2 с прошивкой 01.01.03.04, принтер добавлен в Orca с сетевым адресом.
 
 1. Распакуйте папку qidi_box_sync в %APPDATA%\\OrcaSlicer\\orca_plugins\\
    (если папки orca_plugins нет - создайте): должно получиться

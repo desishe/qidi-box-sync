@@ -58,7 +58,8 @@ TAB_CSS = """
   .restore { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--qb-line); }
   .fluidd-help { margin-top: 22px; }
   .spools { margin: -4px 0 8px; max-width: 680px; }
-  a[data-goto] { color: var(--orca-accent); }
+  a[data-goto] { color: var(--qb-ok); }
+  .head .links { white-space: nowrap; }
   .disclaimer { font-size: 12px; margin: 4px 0 0; max-width: 680px; }
   #invalid ul { margin: 4px 0 10px; } #invalid li { margin: 2px 0; }
 """
@@ -198,9 +199,13 @@ function show(panel) {
   document.querySelectorAll('[data-id]').forEach(function (p) { p.hidden = p.dataset.id !== panel; });
 }
 document.querySelectorAll('.nav').forEach(function (b) { b.onclick = function () { show(b.dataset.panel); }; });
-// links in the texts to other sections of the tab
+// links in the texts to other sections of the tab; "Help" also scrolls to its block of the help
 document.querySelectorAll('[data-goto]').forEach(function (a) {
-  a.onclick = function (e) { e.preventDefault(); show(a.dataset.goto); };
+  a.onclick = function (e) {
+    e.preventDefault();
+    show(a.dataset.goto);
+    if (a.dataset.anchor) $(a.dataset.anchor).scrollIntoView();
+  };
 });
 show('slots');
 $('sync').onclick = function () { send({cmd: 'sync'}); };
@@ -272,11 +277,17 @@ def tab_page():
         'invalid': _('Not sent to the printer until fixed:'),
     }
 
-    def section(panel, title, hint, button_id, button, content):
+    def goto(text, anchor):
+        """A link to a block of "Help" (anchor — its id)."""
+        return '<a href="#" data-goto="help" data-anchor="%s">%s</a>' % (anchor, html.escape(text))
+
+    def section(panel, title, hint, button_id, button, content, links=()):
+        # links: (text, id of the block of "Help"), at the end of the hint, kept on one line
+        more = ' <span class="links">%s</span>' % ' · '.join(goto(*x) for x in links) if links else ''
         return (
-            '<section class="card" data-id="%s"><div class="head"><div><h3>%s</h3><p class="muted">%s</p></div>'
+            '<section class="card" data-id="%s"><div class="head"><div><h3>%s</h3><p class="muted">%s%s</p></div>'
             '<button id="%s">%s</button></div>%s</section>'
-            % (panel, html.escape(title), html.escape(hint), button_id, html.escape(button), content)
+            % (panel, html.escape(title), html.escape(hint), more, button_id, html.escape(button), content)
         )
 
     panels = (
@@ -284,7 +295,7 @@ def tab_page():
         ('codes', _('My profiles')),
         ('base', _('Filament list on the printer')),
         ('fluidd', 'Fluidd patch'),
-        ('help', _('How to use')),
+        ('help', _('Help')),
     )
     nav = ''.join(
         '<button class="nav" data-panel="%s">%s</button>' % (panel, html.escape(title)) for panel, title in panels
@@ -307,6 +318,7 @@ def tab_page():
                         'Spools in the Box are handled on the printer screen or in the %s that the Fluidd patch installs.'
                     )
                 ).replace('%s', '<a href="#" data-goto="fluidd">%s</a>' % html.escape(_('Fluidd panel'))),
+                ((_('Help'), 'help-slots'),),
             ),
             section(
                 'codes',
@@ -318,6 +330,7 @@ def tab_page():
                 'write',
                 _('Write codes'),
                 '<div id="codes"></div>',
+                ((_('Naming rules'), 'help-naming'), (_('Help'), 'help-new')),
             ),
             section(
                 'base',
@@ -332,6 +345,7 @@ def tab_page():
                 '<p id="base"></p>'
                 '<div class="restore"><button class="secondary" id="restore">%s</button></div>'
                 % html.escape(_('Restore the factory list')),
+                ((_('Help'), 'help-new'),),
             ),
             section(
                 'fluidd',
@@ -342,8 +356,7 @@ def tab_page():
                 '<p id="fluidd"></p><div class="restore"><button class="secondary" id="fluidd_remove">%s</button></div>'
                 '<div class="fluidd-help">%s</div>' % (html.escape(_('Remove')), fluidd_help()),
             ),
-            '<section class="card help" data-id="help"><h3>%s</h3>%s</section>'
-            % (html.escape(_('How to use')), help_body()),
+            '<section class="card help" data-id="help"><h3>%s</h3>%s</section>' % (html.escape(_('Help')), help_body()),
         )
     )
     script = TAB_JS.replace('__TEXTS__', json.dumps(texts, ensure_ascii=False).replace('</', '<\\/'))

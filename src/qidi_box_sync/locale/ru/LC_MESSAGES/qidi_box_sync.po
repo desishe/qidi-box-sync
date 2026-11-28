@@ -325,7 +325,7 @@ msgstr "Нужна разовая настройка принтера: нажм�
 msgid "Upload…"
 msgstr "Отправить на принтер…"
 
-msgid "How to use"
+msgid "Help"
 msgstr "Как пользоваться"
 
 msgid "What the plugin does"
@@ -399,6 +399,9 @@ msgstr "Профиль можно переименовать: код остан�
 
 msgid "A code links your profile to a spool in the Box. Name the profile \"Vendor Filament\": the first word is the vendor. After changing codes, update the filament list on the printer."
 msgstr "Код связывает ваш профиль с катушкой в Box. Называйте профиль «Производитель Пластик»: первое слово — производитель. После смены кодов обновите список пластиков на принтере."
+
+msgid "Naming rules"
+msgstr "Как называть"
 
 msgid "Built from the QIDI Box list built into the printer and your filaments with their vendors. The printer screen and the Box know only filaments from this list."
 msgstr "Список строится по встроенному списку QIDI Box и вашим пластикам с производителями. Экран принтера и Box знают только пластики из этого списка."
@@ -881,8 +884,8 @@ msgstr "панели Fluidd"
 msgid "In \"Filament list on the printer\" press \"Upload to the printer\" (the first time \"Connect\" comes first), then \"Reboot\": the printer screen and the Box see the new list only after a reboot. If you pressed \"Later\", reboot the printer yourself when it is idle."
 msgstr "В «Списке пластиков на принтере» нажмите «Отправить на принтер» (в первый раз сначала «Подключить»), потом «Перезагрузить»: экран принтера и Box увидят новый список только после перезагрузки. Если нажали «Позже», перезагрузите принтер сами, когда он свободен."
 
-msgid "The plugin works only with the QIDI Q2 on firmware %s."
-msgstr "Плагин работает только с QIDI Q2 на прошивке %s."
+msgid "The plugin works only with the QIDI Q2 on firmware %s and OrcaSlicer 2.5.2 or newer."
+msgstr "Плагин работает только с QIDI Q2 на прошивке %s и OrcaSlicer 2.5.2 или новее."
 
 msgid "Nothing goes to the printer by itself: the plugin first shows in a window what changes."
 msgstr "Сам по себе плагин ничего на принтер не пишет: сначала он показывает в окне, что изменится."
@@ -938,6 +941,30 @@ msgstr "Красным — для слота нет профиля, причин
 msgid "— already there"
 msgstr "— уже стоит"
 
+msgid "How to bring the Box slots into the project"
+msgstr "Как подтянуть слоты Box в проект"
+
+msgid "Your Q2 is added and connected in Orca, its profile is chosen on Prepare."
+msgstr "В Orca добавлен и подключён ваш Q2, на «Подготовке» выбран его профиль."
+
+msgid "On Prepare, in the Filament block, press the filament sync button."
+msgstr "На «Подготовке» в блоке «Материал» нажмите кнопку синхронизации материалов."
+
+msgid "In the window \"Synchronize AMS filaments\" open the advanced settings, tick \"Add unused AMS filaments to the list\" — then all Box slots come into the project — and press \"Sync\"."
+msgstr "В окне «Синхронизировать материалы в AMS» откройте «Расширенные настройки», отметьте «Добавить незадействованные материалы из AMS в список» — тогда в проект попадут все слоты Box — и нажмите «Синхронизировать»."
+
+msgid "The plugin picks your profiles by the code of each slot and shows a window with the changes: untick those to leave as they are and press \"Apply\". Red rows have no profile, the reason is under \"Found by\". The plugin does not set colours: Orca's sync does."
+msgstr "Плагин подберёт ваши профили по коду каждого слота и покажет окно с заменами: снимите галочки у тех, что оставить как есть, и нажмите «Применить». Красные строки — без профиля, причина в столбце «Как найден». Цвета плагин не выставляет: их ставит синхронизация Orca."
+
+msgid "If the window did not show, press \"Put into the project\" in \"Box slots\"."
+msgstr "Если окно не появилось, нажмите «Поставить в проект» в разделе «Слоты Box»."
+
+msgid "In the window \"Synchronize AMS Filament Information\" open \"Advanced settings\", tick \"Add unused AMS filaments to filaments list.\" — then all Box slots come into the project — and press \"Sync now\"."
+msgstr "В окне «Синхронизировать материалы в AMS» откройте «Расширенные настройки», отметьте «Добавить незадействованные материалы из AMS в список» — тогда в проект попадут все слоты Box — и нажмите «Синхронизировать»."
+
+msgid "With no model on the plate Orca at once puts a filament for each Box slot into the project, 1A, 1B, 1C, 1D in order, with their colours. With a model the window \"Synchronize AMS Filament Information\" opens. There Orca matches slots by type and colour, so identical slots (same type and colour) come into the project as one filament. Open \"Advanced settings\", tick \"Add unused AMS filaments to filaments list.\" and press \"Synchronize now\"."
+msgstr "Без модели на столе Orca сразу заведёт в проект по пластику на каждый слот Box, по порядку 1A, 1B, 1C, 1D, с их цветами. С моделью откроется окно «Синхронизировать материалы в AMS». В нём Orca подбирает слоты по типу и цвету, поэтому одинаковые слоты (тот же тип и цвет) попадут в проект одним пластиком. Откройте «Расширенные настройки», отметьте «Добавить незадействованные материалы из AMS в список» и нажмите «Синхронизировать»."
+
 msgid "A profile not turned on in Orca: turn it on with \"Add/Remove filament\" in the filament list."
 msgstr "Профиль не включён в Orca — включите его через «Выбрать материалы» в списке материала."
 
@@ -946,4 +973,3 @@ msgstr "Закрыть"
 
 msgid "the slot by order among %s"
 msgstr "слот по порядку среди %s"
-

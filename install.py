@@ -46,9 +46,8 @@ def plugin_files():
 
 def main():
     tested_build()
-    # data/fluidd/ and data/moonraker/ anew: a file gone from the sources must not stay in the plugin
-    for folder in ('fluidd', 'moonraker'):
-        shutil.rmtree(os.path.join(TARGET, 'data', folder), ignore_errors=True)
+    # data/ anew: a file gone from the sources (an old picture, say) must not stay in the plugin
+    shutil.rmtree(os.path.join(TARGET, 'data'), ignore_errors=True)
     for src, rel in plugin_files():
         dst = os.path.join(TARGET, *rel.split('/'))
         os.makedirs(os.path.dirname(dst), exist_ok=True)

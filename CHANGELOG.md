@@ -9,7 +9,7 @@ The first public beta. Before it the plugin was developed inside the author's QI
 
 - A zip to install by hand (`pack.py`): the folder for `orca_plugins/`, the license, `INSTALL.txt`.
 
-- Tab **Q2 QidiBox**: Box slots, My profiles, Filament list on the printer, Fluidd patch, How to use.
+- Tab **Q2 QidiBox**: Box slots, My profiles, Filament list on the printer, Fluidd patch, Help.
 - Box slots: profiles matched by the profile code (`box_code` in the notes), the material code or the material type;
   put into the project after Orca's filament sync or by the button.
 - My profiles: Box codes for your profiles, the name of a profile is checked ("Vendor Filament").

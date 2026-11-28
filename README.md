@@ -12,7 +12,7 @@ An OrcaSlicer plugin for the QIDI Q2 with the QIDI Box. All of it is on the **Q2
 
 Nothing goes to the printer by itself: every change is shown in a window first.
 
-**Works only with the QIDI Q2 on firmware 01.01.03.04 and OrcaSlicer 2.5.2.** The interface is in English and Russian.
+**Works only with the QIDI Q2 on firmware 01.01.03.04 and OrcaSlicer 2.5.2 or newer.** The interface is in English and Russian.
 
 > Your printer, your call: use the plugin at your own risk; the author takes no responsibility for damage caused by
 > misuse. You have been warned.
@@ -62,7 +62,7 @@ GPL-3.0-or-later, see `LICENSE`. Parts of other projects and their licenses — 
 
 Плагин OrcaSlicer для QIDI Q2 с QIDI Box: вкладка «Q2 QidiBox» — слоты Box, коды ваших профилей, список пластиков на
 принтере и Fluidd patch (карточка Box и окно печати во Fluidd, верная пластина и миниатюры у файлов). Только QIDI Q2 с
-прошивкой 01.01.03.04 и OrcaSlicer 2.5.2. На принтер ничего не уходит само — сначала окно с изменениями.
+прошивкой 01.01.03.04 и OrcaSlicer 2.5.2 или новее. На принтер ничего не уходит само — сначала окно с изменениями.
 
 > Принтер ваш, и решения ваши: плагином вы пользуетесь на свой страх и риск, а за поломки от неверного обращения автор
 > ответственности не несёт. Мы вас предупреждали.

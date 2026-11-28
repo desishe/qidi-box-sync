@@ -1,12 +1,15 @@
 """Windows of the plugin and their common look."""
 
+import base64
 import contextlib
 import html
+import os
 import threading
 
 import orca
 
-from .i18n import _
+from .i18n import Lang, _
+from .paths import Paths
 from .printer import FIRMWARE
 
 # Orca 2.5.2 gives plugin pages six --orca-* colours, element defaults (every button green, 13px, body margin 0) and
@@ -45,6 +48,9 @@ COMMON_CSS = """
   .hs h4 { font-size: 15px; font-weight: 600; margin: 0 0 10px; }
   .hs ul, .hs ol { margin: 0; padding-left: 24px; }
   .hs li { margin: 0 0 8px; font-size: 14px; line-height: 1.6; }
+  /* a picture may be wider than the text, up to the width of the card */
+  .hs img.shot { display: block; max-width: min(940px, calc(100vw - 330px)); margin: 8px 0 4px; border: 1px solid var(--qb-border);
+                 border-radius: 6px; }
   .naming h4 { font-size: 17px; }
   .scheme { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 4px 0 16px; }
   .scheme .part { display: flex; flex-direction: column; gap: 4px; }
@@ -84,7 +90,7 @@ def warn(text):
 
 
 def help_body():
-    """The "How to use" text: headings with ordered or plain lists."""
+    """The "Help" text: headings with ordered or plain lists."""
     sections = [
         (
             _('What the plugin does'),
@@ -106,6 +112,37 @@ def help_body():
             ],
         ),
         (
+            _('How to bring the Box slots into the project'),
+            'ol',
+            [
+                _('Your Q2 is added and connected in Orca, its profile is chosen on Prepare.'),
+                (
+                    _('On Prepare, in the Filament block, press the filament sync button.'),
+                    'help_sync_button.webp',
+                ),
+                (
+                    _(
+                        'With no model on the plate Orca at once puts a filament for each Box slot into the project, '
+                        '1A, 1B, 1C, 1D in order, with their colours. With a model the window "Synchronize AMS '
+                        'Filament Information" opens. There Orca matches slots by type and colour, so identical slots '
+                        '(same type and colour) come into the project as one filament. Open "Advanced settings", tick '
+                        '"Add unused AMS filaments to filaments list." and press "Synchronize now".'
+                    ),
+                    'help_sync_dialog.webp',
+                ),
+                (
+                    _(
+                        'The plugin picks your profiles by the code of each slot and shows a window with the changes: '
+                        'untick those to leave as they are and press "Apply". Red rows have no profile, the reason is '
+                        'under "Found by". The plugin does not set colours: Orca\'s sync does.'
+                    ),
+                    'help_sync_plan.webp',
+                ),
+                _('If the window did not show, press "Put into the project" in "Box slots".'),
+            ],
+            'help-slots',
+        ),
+        (
             _('How to add a new filament'),
             'ol',
             [
@@ -120,6 +157,7 @@ def help_body():
                 _('On the printer screen pick this filament for the slot (with the Fluidd patch, in Fluidd too).'),
                 _('In Orca press the filament sync.'),
             ],
+            'help-new',
         ),
         (
             _('What to choose in "Code"'),
@@ -138,7 +176,7 @@ def help_body():
             _('Good to know'),
             'ul',
             [
-                _('The plugin works only with the QIDI Q2 on firmware %s.') % FIRMWARE,
+                _('The plugin works only with the QIDI Q2 on firmware %s and OrcaSlicer 2.5.2 or newer.') % FIRMWARE,
                 _('Nothing goes to the printer by itself: the plugin first shows in a window what changes.'),
                 _(
                     '"Connect": the plugin needs access to folders on the printer. It is done once and Klipper '
@@ -160,12 +198,36 @@ def help_body():
 
 
 def sections_html(sections):
-    """Help blocks: (heading, 'ul' or 'ol', items)."""
+    """Help blocks: (heading, 'ul' or 'ol', items[, id]); an item is a text or (text, picture in data/). The id is
+    for the "Help" links of the tab sections."""
+
+    def item(x):
+        if isinstance(x, tuple):
+            return '<li>%s%s</li>' % (html.escape(x[0]), picture(x[1]))
+        return '<li>%s</li>' % html.escape(x)
+
     return ''.join(
-        '<section class="hs"><h4>%s</h4><%s>%s</%s></section>'
-        % (html.escape(head), tag, ''.join('<li>%s</li>' % html.escape(x) for x in items), tag)
-        for head, tag, items in sections
+        '<section class="hs"%s><h4>%s</h4><%s>%s</%s></section>'
+        % (' id="%s"' % s[3] if len(s) > 3 else '', html.escape(s[0]), s[1], ''.join(item(x) for x in s[2]), s[1])
+        for s in sections
     )
+
+
+def picture(name):
+    """A picture of data/ (WebP or PNG) inside the page: the page of Orca has no access to the plugin's files.
+
+    Screenshots in the language of Orca: name.ru.webp for Russian, name.webp (English) for the others; when one of
+    them is missing, the other is shown."""
+    stem, ext = os.path.splitext(name)
+    russian, english = os.path.join(Paths.data, stem + '.ru' + ext), os.path.join(Paths.data, name)
+    order = (russian, english) if Lang.code == 'ru' else (english, russian)
+    path = next((p for p in order if os.path.exists(p)), None)
+    if path is None:
+        return ''
+    kind = 'webp' if name.endswith('.webp') else 'png'
+    with open(path, 'rb') as f:
+        data = base64.b64encode(f.read()).decode('ascii')
+    return '<img class="shot" alt="" src="data:image/%s;base64,%s">' % (kind, data)
 
 
 def fluidd_help():
@@ -181,10 +243,13 @@ def fluidd_help():
                         'temperature in the Box.'
                     ),
                     _('The filament and colour of a slot can be changed right there, as on the printer screen.'),
-                    _('Slot buttons: load, unload, eject, re-read the tag.'),
-                    _(
-                        'Printing from Fluidd opens a window that shows which filament of the file comes from which '
-                        'slot. The slots are picked by themselves, you can change them.'
+                    (_('Slot buttons: load, unload, eject, re-read the tag.'), 'help_fluidd_card.webp'),
+                    (
+                        _(
+                            'Printing from Fluidd opens a window that shows which filament of the file comes from which '
+                            'slot. The slots are picked by themselves, you can change them.'
+                        ),
+                        'help_fluidd_print.webp',
                     ),
                     _('Plates 2, 3 and further print right, files get their pictures.'),
                 ],
@@ -242,10 +307,13 @@ def naming_html():
         ),
         _('A profile can be renamed: its code stays, the printer gets the new name with the next upload.'),
     )
-    return '<section class="hs naming"><h4>%s</h4><div class="scheme">%s</div><ul>%s</ul></section>' % (
-        html.escape(_('How to name a filament profile')),
-        scheme,
-        ''.join('<li>%s</li>' % html.escape(x) for x in notes),
+    return (
+        '<section class="hs naming" id="help-naming"><h4>%s</h4><div class="scheme">%s</div><ul>%s</ul></section>'
+        % (
+            html.escape(_('How to name a filament profile')),
+            scheme,
+            ''.join('<li>%s</li>' % html.escape(x) for x in notes),
+        )
     )
 
 
