@@ -1,0 +1,215 @@
+{
+  "firmware": "01.01.03.04",
+  "orca": "v2.5.2",
+  "printer_suffix_example": "@Qidi Q2 0.4 nozzle",
+  "codes": {
+    "QFA00": {
+      "profile": "QIDI PLA Basic",
+      "orca_id": "OF4nQ62r"
+    },
+    "QFA01": {
+      "profile": "QIDI PLA Matte Basic",
+      "orca_id": "OFughwKn"
+    },
+    "QFA02": {
+      "profile": "QIDI PLA Rapido",
+      "orca_id": "OFKIQO2W"
+    },
+    "QFA03": {
+      "profile": "QIDI PLA Rapido Matte",
+      "orca_id": "OF3IKafc"
+    },
+    "QFA04": {
+      "profile": "QIDI PLA Rapido Metal",
+      "orca_id": "OFANFm4x"
+    },
+    "QFA16": {
+      "profile": "QIDI WOOD Rapido",
+      "orca_id": "OFvdZ2bx"
+    },
+    "QFA50": {
+      "profile": "QIDI PLA-CF",
+      "orca_id": "OFhWrAuP"
+    },
+    "QFA90": {
+      "profile": "Generic PLA",
+      "orca_id": "OFDSrzZ8"
+    },
+    "QFA91": {
+      "profile": "Generic PLA+",
+      "orca_id": "OFEWYR89"
+    },
+    "QFA92": {
+      "profile": "Generic PLA Silk",
+      "orca_id": "OFesA6rF"
+    },
+    "QFB01": {
+      "profile": "QIDI ASA",
+      "orca_id": "OFTsHNQi"
+    },
+    "QFB02": {
+      "profile": "QIDI ASA-Aero",
+      "orca_id": "OFu1E4ur"
+    },
+    "QFB50": {
+      "profile": "QIDI ABS-GF",
+      "orca_id": "OFt3HtlG"
+    },
+    "QFB53": {
+      "profile": "QIDI ABS Odorless",
+      "orca_id": "OFma5TXH"
+    },
+    "QFB54": {
+      "profile": "QIDI ABS Rapido",
+      "orca_id": "OFT2jon4"
+    },
+    "QFB55": {
+      "profile": "QIDI ABS Rapido Metal",
+      "orca_id": "OFeCJqxx"
+    },
+    "QFB91": {
+      "profile": "Generic ABS",
+      "orca_id": "OFY9muEs"
+    },
+    "QFC02": {
+      "profile": "QIDI PC-ABS-FR",
+      "orca_id": "OFFAWVf0"
+    },
+    "QFC90": {
+      "profile": "Generic PC",
+      "orca_id": "OFLakOUI"
+    },
+    "QFG00": {
+      "profile": "QIDI PETG Basic",
+      "orca_id": "OFuJ49uH"
+    },
+    "QFG02": {
+      "profile": "QIDI PETG Rapido",
+      "orca_id": "OF4S3To3"
+    },
+    "QFG03": {
+      "profile": "QIDI PETG Tough",
+      "orca_id": "OFQ40XeN"
+    },
+    "QFG04": {
+      "profile": "QIDI PETG Translucent",
+      "orca_id": "OFf0MkD5"
+    },
+    "QFG50": {
+      "profile": "QIDI PETG-CF",
+      "orca_id": "OF4iWKrE"
+    },
+    "QFG51": {
+      "profile": "QIDI PETG-GF",
+      "orca_id": "OFdtPd9h"
+    },
+    "QFG90": {
+      "profile": "Generic PETG",
+      "orca_id": "OFYPdQJh"
+    },
+    "QFL10": {
+      "profile": "HATCHBOX PLA",
+      "orca_id": "OFeelsSM"
+    },
+    "QFL11": {
+      "profile": "HATCHBOX PETG",
+      "orca_id": "OFIWMSGX"
+    },
+    "QFL12": {
+      "profile": "HATCHBOX ABS",
+      "orca_id": "OFwLBAGf"
+    },
+    "QFL20": {
+      "profile": "PolyLite PLA",
+      "orca_id": "OF5CgdDq"
+    },
+    "QFL22": {
+      "profile": "PolyLite ABS",
+      "orca_id": "OFOvv91M"
+    },
+    "QFL30": {
+      "profile": "Bambu PLA",
+      "orca_id": "OF1dpPrW"
+    },
+    "QFL31": {
+      "profile": "Bambu PETG",
+      "orca_id": "OFLYDngx"
+    },
+    "QFL32": {
+      "profile": "Bambu ABS",
+      "orca_id": "OFhuaUQB"
+    },
+    "QFL60": {
+      "profile": "Overture PLA",
+      "orca_id": "OFc3xdm9"
+    },
+    "QFL62": {
+      "profile": "Overture ABS",
+      "orca_id": "OFK8XHPn"
+    },
+    "QFN04": {
+      "profile": "QIDI PAHT-CF",
+      "orca_id": "OFKgmsqE"
+    },
+    "QFN12": {
+      "profile": "QIDI PA12-CF",
+      "orca_id": "OFn6WpN7"
+    },
+    "QFN14": {
+      "profile": "QIDI PAHT-GF",
+      "orca_id": "OFo15hcT"
+    },
+    "QFN20": {
+      "profile": "QIDI UltraPA",
+      "orca_id": "OFWDe7YH"
+    },
+    "QFN21": {
+      "profile": "QIDI UltraPA-CF25",
+      "orca_id": "OF9PELEb"
+    },
+    "QFP01": {
+      "profile": "QIDI PPS-CF",
+      "orca_id": "OFZOuWrO"
+    },
+    "QFP02": {
+      "profile": "QIDI PPS-GF",
+      "orca_id": "OFp57RRC"
+    },
+    "QFS01": {
+      "profile": "QIDI Support For PET/PA",
+      "orca_id": "OFqcL5UF"
+    },
+    "QFS03": {
+      "profile": "QIDI Support For PAHT",
+      "orca_id": "OFXn3Vd9"
+    },
+    "QFT01": {
+      "profile": "QIDI PET-CF",
+      "orca_id": "OFKfJTwL"
+    },
+    "QFT02": {
+      "profile": "QIDI PET-GF",
+      "orca_id": "OFhx4uOG"
+    },
+    "QFU00": {
+      "profile": "QIDI TPU-Aero",
+      "orca_id": "OFMDHOcT"
+    },
+    "QFU01": {
+      "profile": "QIDI TPU 95A-HF",
+      "orca_id": "OFR1XLMN"
+    },
+    "QFU02": {
+      "profile": "QIDI TPU-GF",
+      "orca_id": "OF9EHUKK"
+    },
+    "QFU03": {
+      "profile": "QIDI PEBA 95A",
+      "orca_id": "OFhiJE7Y"
+    },
+    "QFU91": {
+      "profile": "Generic TPU 95A",
+      "orca_id": "OFjiXpyf"
+    }
+  }
+}

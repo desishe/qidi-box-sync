@@ -1,0 +1,78 @@
+{
+	"activate_air_filtration": [
+		"0"
+	],
+	"close_fan_the_first_x_layers": [
+		"1"
+	],
+	"fan_max_speed": [
+		"60"
+	],
+	"fan_min_speed": [
+		"20"
+	],
+	"filament_deretraction_speed": [
+		"30"
+	],
+	"filament_extruder_variant": [
+		"Direct Drive Standard"
+	],
+	"filament_max_volumetric_speed": [
+		"20"
+	],
+	"filament_notes": [
+		"box_code: QFD02"
+	],
+	"filament_retraction_length": [
+		"0.4"
+	],
+	"filament_retraction_speed": [
+		"40"
+	],
+	"filament_settings_id": [
+		"PLASKO PETG Basic @Qidi Q2 0.4 nozzle"
+	],
+	"filament_vendor": [
+		"PLASKO"
+	],
+	"filament_z_hop": [
+		"0.2"
+	],
+	"from": "User",
+	"full_fan_speed_layer": [
+		"2"
+	],
+	"inherits": "QIDI PETG Basic @Qidi Q2 0.4 nozzle",
+	"name": "PLASKO PETG Basic @Qidi Q2 0.4 nozzle",
+	"nozzle_temperature": [
+		"235"
+	],
+	"nozzle_temperature_initial_layer": [
+		"240"
+	],
+	"nozzle_temperature_range_high": [
+		"260"
+	],
+	"nozzle_temperature_range_low": [
+		"225"
+	],
+	"overhang_fan_speed": [
+		"100"
+	],
+	"pressure_advance": [
+		"0.08"
+	],
+	"reduce_fan_stop_start_freq": [
+		"0"
+	],
+	"slow_down_layer_time": [
+		"8"
+	],
+	"textured_plate_temp": [
+		"70"
+	],
+	"textured_plate_temp_initial_layer": [
+		"75"
+	],
+	"version": "2.4.0.6"
+}

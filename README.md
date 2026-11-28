@@ -1,0 +1,68 @@
+# QIDI Box Sync
+
+An OrcaSlicer plugin for the QIDI Q2 with the QIDI Box. All of it is on the **Q2 QidiBox** tab of Orca.
+
+- **Box slots** — after Orca's own filament sync it puts your filament profiles into the project, matched by the code
+  of each slot.
+- **My profiles** — gives your filament profiles their Box codes (`box_code: <code>` in the filament notes).
+- **Filament list on the printer** — builds the list the printer screen and the Box know (the built-in QIDI list you
+  choose plus your filaments) and sends it to the printer, after showing what changes.
+- **Fluidd patch** — brings back to Fluidd the Box card and the slot choice at printing that QIDI removed in firmware
+  01.01.03.04, and makes Moonraker give print files the right plate and thumbnails.
+
+Nothing goes to the printer by itself: every change is shown in a window first.
+
+**Works only with the QIDI Q2 on firmware 01.01.03.04 and OrcaSlicer 2.5.2.** The interface is in English and Russian.
+
+> Your printer, your call: use the plugin at your own risk; the author takes no responsibility for damage caused by
+> misuse. You have been warned.
+
+## Layout
+
+```
+src/qidi_box_sync/   the plugin: modules, data/, locale/ (Russian translation, .po)
+tests/               unittest without Orca (a fake orca module), tests/data/
+fluidd/              the Fluidd card: Vue 2 + Vite project, dist/box.js goes to the printer
+moonraker/           metadata.py for Moonraker: ours and the factory one
+build.py             joins the modules into one plugin file for Orca (dist/), compiles the translation
+install.py           runs the tests, builds and copies the plugin into Orca
+```
+
+## Development
+
+Python through [uv](https://docs.astral.sh/uv/), style and lint — ruff:
+
+```
+uv sync
+uv run ruff check . && uv run ruff format --check .
+uv run python -B -m unittest discover -s tests -t tests
+uv run python install.py      # into %APPDATA%\OrcaSlicer\orca_plugins\qidi_box_sync\
+```
+
+Then in Orca: Plugins → QIDI Box Sync → Reload (no restart needed).
+
+The Fluidd card (needs Node.js only when you change it):
+
+```
+cd fluidd
+npm install
+npm run build                 # fluidd/dist/box.js, kept in the repository
+```
+
+Translations: English strings in the code, Russian in `src/qidi_box_sync/locale/ru/LC_MESSAGES/qidi_box_sync.po`;
+the build fails when a string has no translation.
+
+## License
+
+GPL-3.0-or-later, see `LICENSE`. Parts of other projects and their licenses — `THIRD_PARTY_NOTICES.md`.
+
+---
+
+## По-русски
+
+Плагин OrcaSlicer для QIDI Q2 с QIDI Box: вкладка «Q2 QidiBox» — слоты Box, коды ваших профилей, список пластиков на
+принтере и Fluidd patch (карточка Box и окно печати во Fluidd, верная пластина и миниатюры у файлов). Только QIDI Q2 с
+прошивкой 01.01.03.04 и OrcaSlicer 2.5.2. На принтер ничего не уходит само — сначала окно с изменениями.
+
+> Принтер ваш, и решения ваши: плагином вы пользуетесь на свой страх и риск, а за поломки от неверного обращения автор
+> ответственности не несёт. Мы вас предупреждали.

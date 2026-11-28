@@ -1,0 +1,332 @@
+"""Fluidd patch: our Box card and print window for Fluidd, and our metadata.py for Moonraker.
+
+- Fluidd: the files of fluidd/dist/ in ~/fluidd/qidi_box_sync/ and one line in ~/fluidd/index.html. The
+  Fluidd build itself is not changed. The plugin touches index.html only while the rest of it is the factory file of
+  the firmware: the card relies on the insides of that very build.
+- Moonraker: metadata.py (details and thumbnails of print files: the plate of a .gcode.3mf, the thumbnails of a .gcode)
+  replaced whole. Moonraker refuses its own folder (reserved path), so the plugin puts the file into
+  ~/printer_data/config/.qidi_box_sync/ and a temporary Klipper shell command copies it — only over the factory file
+  or one of ours. The copy left there tells what Moonraker has; on removal the factory file goes back the same way."""
+
+import difflib
+import hashlib
+import html
+import os
+import re
+import urllib.error
+
+from .actions import BaseUpload, Progress, Result
+from .i18n import _
+from .orca_app import OrcaApp
+from .paths import Paths, read_text
+from .printer import FIRMWARE, FLUIDD_LINK, LINK, STAGE, shell_cfg_text
+from .windows import Window, para, pre, warn
+
+FACTORY_INDEX_MD5 = '738195a52705546a6785ccf8de669a5d'  # ~/fluidd/index.html of firmware 01.01.03.04
+FOLDER = 'qidi_box_sync'  # ~/fluidd/qidi_box_sync/: our files, named after the plugin
+ANCHOR = 'src="./assets/index-nyEzQB9T.js"></script>\n'  # the line of the Fluidd build; ours goes right after it
+# our line; ?v= (the first 8 characters of the MD5 of box.js) makes the browser fetch a new box.js: nginx serves it
+# without Cache-Control
+SCRIPT_RE = re.compile(r'^    <script defer src="\./qidi_box_sync/box\.js(?:\?v=[0-9a-f]+)?"></script>\n', re.MULTILINE)
+INDEX = FLUIDD_LINK + '/index.html'
+METADATA = 'metadata.py'
+METADATA_DIR = '/home/mks/moonraker/moonraker/components/file_manager'
+FACTORY_METADATA_MD5 = 'fea5d8481843b83a44d7d3a4d289052d'  # metadata.py of firmware 01.01.03.04 (and 01.01.03.02)
+# in the head of every version of our metadata.py: the plugin replaces such a file as its own, an older one too
+METADATA_MARK = 'by the QIDI Box Sync project'
+
+
+def md5(text):
+    return hashlib.md5(text.encode('utf-8')).hexdigest()
+
+
+def script_line(box_js):
+    """Our line in index.html for this box.js."""
+    return '    <script defer src="./qidi_box_sync/box.js?v=%s"></script>\n' % md5(box_js)[:8]
+
+
+def copy_cfg_text(source):
+    """The temporary Klipper file that copies STAGE/source over Moonraker's metadata.py, only when that is the
+    factory file or one of ours; it prints QIDI_BOX_SYNC_DONE or QIDI_BOX_SYNC_REFUSED."""
+    command = (
+        "sh -c \"cd %s && (grep -q '%s' metadata.py || echo '%s  metadata.py' | md5sum -c --status) "
+        '&& cp /home/mks/printer_data/config/%s/%s metadata.py && echo QIDI_BOX_SYNC_DONE || echo QIDI_BOX_SYNC_REFUSED"'
+        % (METADATA_DIR, METADATA_MARK, FACTORY_METADATA_MD5, STAGE, source)
+    )
+    return shell_cfg_text('put %s into Moonraker as metadata.py' % source, [command], verbose=True)
+
+
+class FluiddFix:
+    """Puts the Fluidd patch on the printer, updates and removes it."""
+
+    @staticmethod
+    def files():
+        """{name: text} of the Fluidd files the plugin carries: data/fluidd/, copied from fluidd/dist/ by
+        install.py."""
+        folder = Paths.fluidd()
+        if not os.path.isdir(folder):
+            return {}
+        return {f: read_text(os.path.join(folder, f)) for f in sorted(os.listdir(folder))}
+
+    @staticmethod
+    def moonraker():
+        """(our metadata.py, the factory one) the plugin carries: data/moonraker/, copied by install.py; None when
+        missing."""
+        out = []
+        for name in ('metadata.py', 'metadata.factory'):
+            path = os.path.join(Paths.moonraker(), name)
+            out.append(read_text(path) if os.path.exists(path) else None)
+        return tuple(out)
+
+    @staticmethod
+    def factory_part(index):
+        """index.html without our line, or None when the rest is not the factory file of the firmware."""
+        rest = SCRIPT_RE.sub('', index, count=1)
+        return rest if md5(rest) == FACTORY_INDEX_MD5 else None
+
+    @staticmethod
+    def path(name):
+        """Path of our Fluidd file in the config folder, through the link."""
+        return '%s/%s/%s' % (FLUIDD_LINK, FOLDER, name)
+
+    @classmethod
+    def changed(cls, printer, files):
+        """Names of our Fluidd files the printer does not have as in the plugin."""
+        return [name for name, text in files.items() if printer.read_config(cls.path(name)) != text]
+
+    @staticmethod
+    def not_factory():
+        return (
+            _(
+                'Fluidd on the printer is not the one of firmware %s: it was updated or changed by someone else. '
+                'The plugin does not touch it.'
+            )
+            % FIRMWARE
+        )
+
+    @staticmethod
+    def metadata_not_ours():
+        return (
+            _(
+                'metadata.py of Moonraker on the printer is neither the factory one of firmware %s nor the '
+                "plugin's: it was changed by someone else. The plugin does not touch it."
+            )
+            % FIRMWARE
+        )
+
+    @classmethod
+    def differs(cls, printer, index, staged, files, ours):
+        """What on the printer is not as in the plugin: names of files. staged — our metadata.py last put into
+        Moonraker, or None."""
+        out = cls.changed(printer, files)
+        found = SCRIPT_RE.search(index)
+        if not found or found.group(0) != script_line(files['box.js']):
+            out.append('index.html')
+        if staged != ours:
+            out.append(METADATA)
+        return out
+
+    @classmethod
+    def overview(cls, printer):
+        """What the tab shows: {'text', 'level', 'can_install', 'can_remove'}."""
+        files = cls.files()
+        ours, factory = cls.moonraker()
+        if 'box.js' not in files or ours is None or factory is None:
+            return {
+                'text': _('The plugin has no Fluidd patch files.'),
+                'level': 'error',
+                'can_install': False,
+                'can_remove': False,
+            }
+        index = printer.read_config(INDEX)
+        if index is None:
+            return {
+                'text': _('Not installed: connect the plugin to the printer first.'),
+                'needs_setup': True,
+                'level': 'warn',
+                'can_install': True,
+                'can_remove': False,
+            }
+        if cls.factory_part(index) is None:
+            return {'text': cls.not_factory(), 'level': 'error', 'can_install': False, 'can_remove': False}
+        staged = printer.read_config(STAGE + '/' + METADATA)
+        if not SCRIPT_RE.search(index) and staged is None:
+            return {'text': _('Not installed.'), 'level': 'warn', 'can_install': True, 'can_remove': False}
+        differ = cls.differs(printer, index, staged, files, ours)
+        if differ:
+            text, level = _('Installed, but these differ from the plugin: %s.') % ', '.join(differ), 'warn'
+        else:
+            text, level = _('Installed.'), 'ok'
+        return {'text': text, 'level': level, 'can_install': bool(differ), 'can_remove': True}
+
+    @classmethod
+    def ready(cls):
+        """(printer, index.html, our metadata.py last put into Moonraker or None, Fluidd files, our metadata.py, the
+        factory one) when the patch can be changed, else a Result why not."""
+        files = cls.files()
+        ours, factory = cls.moonraker()
+        if 'box.js' not in files or ours is None or factory is None:
+            return Result(_('The plugin has no Fluidd patch files.'), 'error')
+        bad = OrcaApp.not_q2()
+        if bad:
+            return Result(bad, 'error')
+        printer = OrcaApp.printer()
+        problem = printer.problem()
+        if problem:
+            return Result(problem, 'error')
+        # the filament list too: the print window of the patch matches slots by it
+        missing = [link for link in (FLUIDD_LINK, LINK) if not printer.has_link(link)]
+        if missing:
+            # after the setup the plugin stops: the tab shows the state of the printer, the person installs then
+            return BaseUpload.make_link(printer, missing) or Result(
+                _('Connected. Now the Fluidd patch can be installed.'), 'info'
+            )
+        index = printer.read_config(INDEX)
+        if index is None or cls.factory_part(index) is None:
+            return Result(cls.not_factory(), 'error')
+        return printer, index, printer.read_config(STAGE + '/' + METADATA), files, ours, factory
+
+    @staticmethod
+    def put(printer, folder, name, text):
+        """Uploads a file and reads it back; None, or a Result when the printer has something else."""
+        printer.upload(folder, name, text.encode('utf-8'))
+        if printer.read_config(folder + '/' + name) != text:
+            return Result(_('%s read back from the printer differs from the one sent.') % name, 'error')
+        return None
+
+    @classmethod
+    def to_moonraker(cls, printer, name, text):
+        """Puts text into STAGE/name and has it copied over Moonraker's metadata.py. None, or a Result why not."""
+        Progress.show(_('Putting metadata.py into Moonraker: Klipper restarts, under a minute…'))
+        failed = cls.put(printer, STAGE, name, text)
+        if failed:
+            return failed
+        why, lines = printer.run_shell(copy_cfg_text(name))
+        if why:
+            return Result(why, 'error')
+        answers = [line for line in lines if 'QIDI_BOX_SYNC_DONE' in line or 'QIDI_BOX_SYNC_REFUSED' in line]
+        if not answers or 'QIDI_BOX_SYNC_DONE' not in answers[-1]:
+            printer.delete_config(STAGE + '/' + name)  # the copy left in STAGE must tell what Moonraker has
+            return Result(cls.metadata_not_ours(), 'error')
+        return None
+
+    @staticmethod
+    def moonraker_details(source):
+        return '<details><summary>%s</summary>%s</details>' % (
+            html.escape(_('Details (the command for Moonraker)')),
+            pre('printer_data/config/klipper-macros-qd/qidi_box_sync.cfg\n\n' + copy_cfg_text(source)),
+        )
+
+    @classmethod
+    def install(cls):
+        ready = cls.ready()
+        if isinstance(ready, Result):
+            return ready
+        printer, index, staged, files, ours, _factory = ready
+        new_index = cls.factory_part(index).replace(ANCHOR, ANCHOR + script_line(files['box.js']), 1)
+        differ = cls.differs(printer, index, staged, files, ours)
+        if not differ:
+            return Result(_('The Fluidd patch on the printer is already like this.'), 'info')
+
+        diff = '\n'.join(
+            difflib.unified_diff(index.split('\n'), new_index.split('\n'), 'printer', 'new', n=1, lineterm='')
+        )
+        body = para(
+            _(
+                'Fluidd gets back the Box card and the slot choice at printing, and print files get the right plate '
+                'and pictures. In Fluidd the plugin adds its own file and one line to index.html, the rest of '
+                'Fluidd stays as it is.'
+            )
+        )
+        body += para(_('Will be written: %s.') % ', '.join(differ))
+        moonraker = METADATA in differ
+        if moonraker:
+            body += warn(
+                _('To put metadata.py into Moonraker, Klipper restarts once. The printer must not be printing.')
+            )
+        body += warn(
+            _(
+                'After the installation reload Fluidd: in the browser and on the Device tab of Orca. Files uploaded before get the right '
+                'plate and pictures once they are uploaded again.'
+            )
+        )
+        if diff:
+            body += '<details><summary>%s</summary>%s</details>' % (
+                html.escape(_('Details (the index.html difference)')),
+                pre(diff),
+            )
+        if moonraker:
+            body += cls.moonraker_details(METADATA)
+        title = _('Fluidd patch on the printer %s') % printer.ip
+        if not Window.confirm(title, body, _('Install'), height=445 if moonraker else 340):
+            return Result(_('Cancelled.'), 'quiet')
+        # Moonraker first: when its file turns out not ours, nothing is installed
+        if moonraker:
+            failed = cls.to_moonraker(printer, METADATA, ours)
+            if failed:
+                return failed
+        # the files before the line: the line in index.html never points to a missing file
+        steps = [(FLUIDD_LINK + '/' + FOLDER, name, files[name]) for name in cls.changed(printer, files)]
+        if new_index != index:
+            steps.append((FLUIDD_LINK, 'index.html', new_index))
+        for folder, name, text in steps:
+            failed = cls.put(printer, folder, name, text)
+            if failed:
+                return failed
+        return Result(
+            _('The Fluidd patch is installed. Reload Fluidd: in the browser and on the Device tab of Orca.'), 'info'
+        )
+
+    @classmethod
+    def remove(cls):
+        ready = cls.ready()
+        if isinstance(ready, Result):
+            return ready
+        printer, index, staged, _files, _ours, factory = ready
+        rest = cls.factory_part(index)
+        body = para(
+            _(
+                'Fluidd and Moonraker will be as they came from the factory: the Box card and the slot choice at '
+                'printing leave Fluidd.'
+            )
+        )
+        if staged is not None:
+            body += para(
+                _(
+                    'Will be removed: the line in index.html and the qidi_box_sync folder with box.js; metadata.py of '
+                    'Moonraker becomes the factory one.'
+                )
+            )
+        else:
+            body += para(_('Will be removed: the line in index.html and the qidi_box_sync folder with box.js.'))
+        if staged is not None:
+            body += warn(
+                _('To put metadata.py into Moonraker, Klipper restarts once. The printer must not be printing.')
+            )
+        body += warn(_('After that reload Fluidd: in the browser and on the Device tab of Orca.'))
+        if staged is not None:
+            body += cls.moonraker_details('metadata.factory')
+        title = _('Remove the Fluidd patch on the printer %s') % printer.ip
+        if not Window.confirm(title, body, _('Remove'), height=395 if staged is not None else 285):
+            return Result(_('Cancelled.'), 'quiet')
+        # the line first: it never points to a missing file
+        if rest != index:
+            failed = cls.put(printer, FLUIDD_LINK, 'index.html', rest)
+            if failed:
+                return failed
+        try:
+            printer.delete_config(FLUIDD_LINK + '/' + FOLDER, folder=True)
+        except urllib.error.HTTPError as e:
+            if e.code != 404:  # no folder: nothing to delete
+                raise
+        if staged is not None:
+            failed = cls.to_moonraker(printer, 'metadata.factory', factory)
+            if failed:
+                return failed
+            printer.delete_config(STAGE, folder=True)  # Moonraker has the factory file: nothing of ours is left
+        return Result(
+            _(
+                'Fluidd and Moonraker are the factory ones again. Reload Fluidd: in the browser and on the Device tab of Orca.'
+            ),
+            'info',
+        )

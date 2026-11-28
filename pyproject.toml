@@ -1,0 +1,36 @@
+[project]
+name = "qidi-box-sync"
+version = "0.8.0"
+description = "Puts your filament profiles into the QIDI Box slots by the filament code of each slot, gives your profiles their Box codes, keeps the filament list on the printer up to date and brings back to Fluidd the Box controls QIDI removed (Fluidd patch). QIDI Q2 only. All of it is on the Q2 QidiBox tab."
+authors = [{ name = "Denis Zharov" }]
+license = "GPL-3.0-or-later"
+requires-python = ">=3.12"
+dependencies = []
+
+# the plugin header for Orca, written by build.py; version, description and author come from [project]
+[tool.orcaslicer.plugin]
+name = "QIDI Box Sync"
+
+[dependency-groups]
+dev = ["babel", "ruff"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "tests", "."]
+# moonraker/: Moonraker's own code (ours and the factory file), kept as it is; fluidd/: the JavaScript card
+extend-exclude = ["moonraker", "fluidd"]
+
+[tool.ruff.lint]
+extend-select = ["I", "UP", "B"]
+# gettext: translated templates keep %s, the catalogue (.po) holds them in that form
+ignore = ["UP031"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["qidi_box_sync"]
+
+[tool.ruff.format]
+quote-style = "single"

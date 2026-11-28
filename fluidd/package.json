@@ -1,0 +1,14 @@
+{
+    "name": "qidi-box-sync-fluidd",
+    "private": true,
+    "type": "module",
+    "description": "Панель QIDI Box для Fluidd QIDI (Q2 01.01.03.04): собирается в один dist/box.js, на принтер - ~/fluidd/qidi_box_sync/box.js",
+    "scripts": {
+        "build": "vite build"
+    },
+    "devDependencies": {
+        "@vitejs/plugin-vue2": "^2.3.1",
+        "vite": "^5.4.9",
+        "vue": "2.7.16"
+    }
+}

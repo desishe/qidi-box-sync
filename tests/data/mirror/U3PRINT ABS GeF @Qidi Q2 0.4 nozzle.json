@@ -1,0 +1,69 @@
+{
+	"activate_chamber_temp_control": [
+		"1"
+	],
+	"chamber_minimal_temperature": [
+		"50"
+	],
+	"chamber_temperature": [
+		"60"
+	],
+	"complete_print_exhaust_fan_speed": [
+		"100"
+	],
+	"fan_max_speed": [
+		"15"
+	],
+	"fan_min_speed": [
+		"0"
+	],
+	"filament_deretraction_speed": [
+		"30"
+	],
+	"filament_extruder_variant": [
+		"Direct Drive Standard"
+	],
+	"filament_flow_ratio": [
+		"0.94"
+	],
+	"filament_max_volumetric_speed": [
+		"24"
+	],
+	"filament_notes": [
+		"box_code: QFD03"
+	],
+	"filament_retraction_length": [
+		"0.4"
+	],
+	"filament_retraction_speed": [
+		"40"
+	],
+	"filament_settings_id": [
+		"U3PRINT ABS GeF @Qidi Q2 0.4 nozzle"
+	],
+	"filament_vendor": [
+		"U3PRINT"
+	],
+	"from": "User",
+	"inherits": "QIDI ABS Odorless @Qidi Q2 0.4 nozzle",
+	"name": "U3PRINT ABS GeF @Qidi Q2 0.4 nozzle",
+	"nozzle_temperature": [
+		"240"
+	],
+	"nozzle_temperature_initial_layer": [
+		"245"
+	],
+	"overhang_fan_speed": [
+		"40"
+	],
+	"pressure_advance": [
+		"0.045"
+	],
+	"textured_plate_temp": [
+		"100"
+	],
+	"textured_plate_temp_initial_layer": [
+		"100"
+	],
+	"version": "2.4.0.6"
+}

@@ -1,0 +1,312 @@
+"""Windows of the plugin and their common look."""
+
+import contextlib
+import html
+import threading
+
+import orca
+
+from .i18n import _
+from .printer import FIRMWARE
+
+# Orca 2.5.2 gives plugin pages six --orca-* colours, element defaults (every button green, 13px, body margin 0) and
+# the theme in <html data-orca-theme="light|dark">. Its borders and muted text are barely visible, so the plugin
+# keeps its own colours after Orca's own web pages (resources/web/include/global.css) for both themes.
+COMMON_CSS = """
+  :root { --qb-border: #DBDBDB; --qb-line: #E8E8E8; --qb-muted: #6B6B6B; --qb-card: #F7F7F7; --qb-btn: #DFDFDF;
+          --qb-btn-hover: #D4D4D4; --qb-btn-fg: #262E30; --qb-accent-hover: #26A69A; --qb-ok: #009688;
+          --qb-warn: #F07E4A; --qb-alert: #E14747; }
+  html[data-orca-theme="dark"] { --qb-border: #4A4A51; --qb-line: #3A3A40; --qb-muted: #B2B3B5; --qb-card: #323236;
+          --qb-btn: #3E3E45; --qb-btn-hover: #4D4D54; --qb-btn-fg: #EFEFF0; --qb-accent-hover: #008172;
+          --qb-ok: #26A69A; }
+  body { line-height: 1.5; }
+  h2, h3 { margin: 0; } h2 { font-size: 18px; } h3 { font-size: 15px; }
+  p { margin: 0 0 10px; }
+  ol, ul { margin: 4px 0 12px; padding-left: 22px; } li { margin: 3px 0; }
+  .muted { color: var(--qb-muted); }
+  button { cursor: pointer; padding: 6px 16px; white-space: nowrap; }
+  button:hover:not(:disabled) { filter: none; background: var(--qb-accent-hover); border-color: var(--qb-accent-hover); }
+  button.secondary { background: var(--qb-btn); border-color: var(--qb-btn); color: var(--qb-btn-fg); }
+  button.secondary:hover:not(:disabled) { background: var(--qb-btn-hover); border-color: var(--qb-btn-hover); }
+  table { border-collapse: collapse; }
+  th, td { text-align: left; vertical-align: middle; white-space: nowrap; padding: 7px 14px 7px 0;
+           border-bottom: 1px solid var(--qb-line); }
+  th { font-size: 12px; font-weight: 600; color: var(--qb-muted); border-bottom-color: var(--qb-border); }
+  select { width: 100%; min-width: 260px; border-color: var(--qb-border); }
+  .swatch { display: inline-block; width: 14px; height: 14px; border: 1px solid var(--qb-border); border-radius: 3px;
+            vertical-align: middle; }
+  .warn { border-left: 3px solid var(--qb-warn); padding: 6px 12px; margin: 14px 0; }
+  pre { max-height: 260px; overflow: auto; padding: 8px 10px; font-size: 12px; line-height: 1.4;
+        border: 1px solid var(--qb-border); border-radius: 4px; }
+  details summary { cursor: pointer; color: var(--qb-muted); }
+  .problem { color: var(--qb-alert); font-size: 12px; white-space: normal; max-width: 420px; margin-top: 2px; }
+  .hs { margin: 0 0 22px; padding: 0 0 18px; border-bottom: 1px solid var(--qb-line); max-width: 720px; }
+  .hs:last-child { border-bottom: 0; padding-bottom: 0; }
+  .hs h4 { font-size: 15px; font-weight: 600; margin: 0 0 10px; }
+  .hs ul, .hs ol { margin: 0; padding-left: 24px; }
+  .hs li { margin: 0 0 8px; font-size: 14px; line-height: 1.6; }
+  .naming h4 { font-size: 17px; }
+  .scheme { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 4px 0 16px; }
+  .scheme .part { display: flex; flex-direction: column; gap: 4px; }
+  .scheme .label { font-size: 12px; color: var(--qb-muted); }
+  .scheme .value { font-size: 22px; font-weight: 600; padding: 6px 14px; border-radius: 6px;
+                   border: 1px solid var(--qb-border); background: var(--qb-card); }
+  .scheme .vendor .value { border-color: var(--qb-ok); color: var(--qb-ok); }
+  .scheme .printer .value { font-weight: 400; color: var(--qb-muted); }
+"""
+WINDOW_CSS = (
+    """<style>%s
+  .wrap { font-size: 14px; padding: 20px 28px 24px; }
+  .wrap h3 { font-size: 16px; margin: 0 0 14px; }
+  .wrap p, .wrap ol, .wrap ul, .warn { max-width: 720px; }
+  .wrap table { margin: 0 0 14px; min-width: 60%%; }
+  details { margin: 14px 0; } .help { margin-top: 22px; }
+  .change { margin: 0 0 12px; }
+  .change details { margin: 2px 0 2px 16px; } .change summary { color: var(--orca-fg); }
+  .change details p, .change > p { margin: 2px 0 2px 16px; }
+  .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+</style>"""
+    % COMMON_CSS
+)
+
+
+def pre(text):
+    return '<pre>%s</pre>' % html.escape(text)
+
+
+def para(text):
+    return '<p>%s</p>' % html.escape(text)
+
+
+def warn(text):
+    return '<div class="warn">%s</div>' % html.escape(text)
+
+
+def help_body():
+    """The "How to use" text: headings with ordered or plain lists."""
+    sections = [
+        (
+            _('What the plugin does'),
+            'ul',
+            [
+                _(
+                    'Puts your filament profiles into the Box slots. Just press the usual filament sync in Orca: '
+                    'the plugin replaces the profiles with yours by itself.'
+                ),
+                _(
+                    '"My profiles": here each of your profiles gets a code. The code links the profile to a spool '
+                    'in the Box.'
+                ),
+                _(
+                    '"Filament list on the printer" sends your filaments to the printer, so you can pick them on '
+                    'its screen.'
+                ),
+                _('"Fluidd patch" brings back to Fluidd the Box controls QIDI removed in firmware %s.') % FIRMWARE,
+            ],
+        ),
+        (
+            _('How to add a new filament'),
+            'ol',
+            [
+                _('Make the filament profile in Orca and save it.'),
+                _('In "My profiles" choose "new own code" for it and press "Write codes".'),
+                _('Orca asks about unsaved changes: press "Save".'),
+                _(
+                    'In "Filament list on the printer" press "Upload to the printer" (the first time "Connect" comes '
+                    'first), then "Reboot": the printer screen and the Box see the new list only after a reboot. If '
+                    'you pressed "Later", reboot the printer yourself when it is idle.'
+                ),
+                _('On the printer screen pick this filament for the slot (with the Fluidd patch, in Fluidd too).'),
+                _('In Orca press the filament sync.'),
+            ],
+        ),
+        (
+            _('What to choose in "Code"'),
+            'ul',
+            [
+                _('"new own code" — a filament that is not in the printer\'s list.'),
+                _(
+                    "A code from the printer's list (QFA01 and so on) — your own profile for a filament that is "
+                    'already in that list: QIDI, Generic, Bambu and others.'
+                ),
+                _('"— not for the Box" — the profile is not used with the Box.'),
+                _('Do not change a code that is already in use: the printer knows the spool by it.'),
+            ],
+        ),
+        (
+            _('Good to know'),
+            'ul',
+            [
+                _('The plugin works only with the QIDI Q2 on firmware %s.') % FIRMWARE,
+                _('Nothing goes to the printer by itself: the plugin first shows in a window what changes.'),
+                _(
+                    '"Connect": the plugin needs access to folders on the printer. It is done once and Klipper '
+                    'restarts once; after a firmware update connect again.'
+                ),
+                _(
+                    '"Restore the factory list" puts back the list QIDI made. It refuses while a slot is set to one '
+                    'of your filaments: set it to a factory filament on the printer screen first.'
+                ),
+                _(
+                    'Spools are loaded and unloaded on the printer screen or in Fluidd with the Fluidd patch; the '
+                    'plugin itself does not do it.'
+                ),
+                _('While the printer reboots the tab waits and updates by itself.'),
+            ],
+        ),
+    ]
+    return naming_html() + sections_html(sections)
+
+
+def sections_html(sections):
+    """Help blocks: (heading, 'ul' or 'ol', items)."""
+    return ''.join(
+        '<section class="hs"><h4>%s</h4><%s>%s</%s></section>'
+        % (html.escape(head), tag, ''.join('<li>%s</li>' % html.escape(x) for x in items), tag)
+        for head, tag, items in sections
+    )
+
+
+def fluidd_help():
+    """What the Fluidd patch is, for the section of the tab."""
+    return sections_html(
+        [
+            (
+                _('What appears in Fluidd'),
+                'ul',
+                [
+                    _(
+                        'On the main page, a Box card: what is in each slot, which slot is in the head, humidity and '
+                        'temperature in the Box.'
+                    ),
+                    _('The filament and colour of a slot can be changed right there, as on the printer screen.'),
+                    _('Slot buttons: load, unload, eject, re-read the tag.'),
+                    _(
+                        'Printing from Fluidd opens a window that shows which filament of the file comes from which '
+                        'slot. The slots are picked by themselves, you can change them.'
+                    ),
+                    _('Plates 2, 3 and further print right, files get their pictures.'),
+                ],
+            ),
+            (
+                _('How to install'),
+                'ol',
+                [
+                    _(
+                        'The first time press "Connect": this is done once, takes under a minute, the printer must '
+                        'not be printing. Then press "Install".'
+                    ),
+                    _('See in the window what changes and press "Install".'),
+                    _('Reload Fluidd: in the browser and on the Device tab of Orca.'),
+                ],
+            ),
+            (_('How to remove'), 'ul', [_('Press "Remove": Fluidd is as it came from the factory again.')]),
+            (
+                _('Good to know'),
+                'ul',
+                [
+                    _('The plugin installs nothing by itself, only with the button.'),
+                    _(
+                        'If someone has already changed Fluidd on the printer, the plugin does not touch it and says why.'
+                    ),
+                    _(
+                        'A firmware update removes the patch. Install it again when the plugin supports the new firmware.'
+                    ),
+                    _(
+                        'The print window picks slots by the filaments of the list on the printer. To have your '
+                        'filaments there too, upload the list in "Filament list on the printer".'
+                    ),
+                ],
+            ),
+        ]
+    )
+
+
+def naming_html():
+    """The structure of a profile name, large, with an example under each part; the first block of the help."""
+    parts = (
+        ('vendor', _('Vendor'), 'Elegoo'),
+        ('filament', _('Filament'), 'PLA Matte'),
+        ('printer', _('after " @" — not sent to the printer'), '@Qidi Q2 0.4 nozzle'),
+    )
+    scheme = ''.join(
+        '<div class="part %s"><span class="label">%s</span><span class="value">%s</span></div>'
+        % (cls, html.escape(label), html.escape(example))
+        for cls, label, example in parts
+    )
+    notes = (
+        _('The first word is the vendor: one word, exactly as in the Vendor field of the profile.'),
+        _(
+            'The printer screen splits the name at the first space: "Elegoo" is the vendor, "PLA Matte" is the filament.'
+        ),
+        _('A profile can be renamed: its code stays, the printer gets the new name with the next upload.'),
+    )
+    return '<section class="hs naming"><h4>%s</h4><div class="scheme">%s</div><ul>%s</ul></section>' % (
+        html.escape(_('How to name a filament profile')),
+        scheme,
+        ''.join('<li>%s</li>' % html.escape(x) for x in notes),
+    )
+
+
+class Window:
+    """A modal HTML window of Orca; the calling (worker) thread waits for the answer."""
+
+    @staticmethod
+    def page(title, body, ok, cancel=None, ok_js='orca.submit({ok: true})'):
+        """Title, ready HTML body, buttons at the bottom right. Orca zeroes the body margin: spacing is on .wrap."""
+        return """<!doctype html><html><head><meta charset="utf-8">%s</head><body><div class="wrap"><h3>%s</h3>%s
+<div class="buttons"><button onclick="%s">%s</button>
+<button class="secondary" onclick="orca.submit({ok: false})">%s</button></div>
+</div></body></html>""" % (
+            WINDOW_CSS,
+            html.escape(title),
+            body,
+            html.escape(ok_js),
+            html.escape(ok),
+            html.escape(cancel or _('Cancel')),
+        )
+
+    @staticmethod
+    def show(page, width, height):
+        """Shows the page; returns what it passed to orca.submit(), or None when closed."""
+        ui, done, result = orca.host.ui, threading.Event(), {}
+
+        def on_submit(data):
+            result['data'] = data
+            done.set()
+
+        kwargs = {'html': page, 'title': 'QIDI Box Sync', 'on_submit': on_submit, 'on_close': lambda *a: done.set()}
+        if hasattr(ui, 'WINDOW_MODAL'):
+            kwargs['style'] = ui.WINDOW_MODAL
+        try:
+            win = ui.create_window(width=width, height=height, **kwargs)
+        except TypeError:
+            win = ui.create_window(**kwargs)
+        if threading.current_thread() is not threading.main_thread():
+            done.wait(600)
+        with contextlib.suppress(RuntimeError):  # already closed by the user
+            if win.is_open():
+                win.close()
+        return result.get('data')
+
+    @classmethod
+    def confirm(cls, title, body, ok, cancel=None, height=640):
+        """True when the first button was pressed."""
+        return (cls.show(cls.page(title, body, ok, cancel), 820, height) or {}).get('ok')
+
+    @classmethod
+    def plan(cls, rows, note):
+        """The plan of Box filaments -> project: rows of (filament ← slot, colour, printer, now, will be, how)."""
+        trs = ''.join(
+            '<tr><td>%s</td><td><span class="swatch" style="background:%s"></span></td><td>%s</td><td>%s</td>'
+            '<td>%s</td><td>%s</td></tr>' % tuple(html.escape(str(x)) for x in r)
+            for r in rows
+        )
+        head = ''.join(
+            '<th>%s</th>' % html.escape(h)
+            for h in (_('Filament ← slot'), '', _('On the printer'), _('Now in project'), _('Will be'), _('Found by'))
+        )
+        body = '<table><tr>%s</tr>%s</table>%s' % (head, trs, para(note))
+        return (
+            cls.show(cls.page(_('Box filaments → Prepare'), body, _('Apply')), 940, 250 + 36 * len(rows)) or {}
+        ).get('ok')

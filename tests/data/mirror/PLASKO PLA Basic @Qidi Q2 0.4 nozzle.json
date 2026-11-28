@@ -1,0 +1,18 @@
+{
+	"filament_extruder_variant": [
+		"Direct Drive Standard"
+	],
+	"filament_notes": [
+		"box_code: QFD04"
+	],
+	"filament_settings_id": [
+		"PLASKO PLA Basic @Qidi Q2 0.4 nozzle"
+	],
+	"filament_vendor": [
+		"PLASKO"
+	],
+	"from": "User",
+	"inherits": "Generic PLA @Qidi Q2 0.4 nozzle",
+	"name": "PLASKO PLA Basic @Qidi Q2 0.4 nozzle",
+	"version": "2.4.0.6"
+}

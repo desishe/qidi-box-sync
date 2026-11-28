@@ -1,0 +1,325 @@
+"""Checks without Orca: uv run python -B -m unittest discover -s tests (from tools/orca_box_sync)."""
+
+import importlib.util
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)  # tools/orca_box_sync
+sys.path[:0] = [HERE, os.path.join(ROOT, 'src'), ROOT]
+
+import fake_orca
+
+fake_orca.install()
+
+import build
+from qidi_box_sync.actions import BaseUpload
+from qidi_box_sync.filament_base import FactorySelection, FilamentBase
+from qidi_box_sync.fluidd import ANCHOR, FluiddFix, copy_cfg_text, script_line
+from qidi_box_sync.notes import CODE_LINE_RE, escape, unescape, with_code
+from qidi_box_sync.orca_app import Profile
+from qidi_box_sync.paths import Paths
+from qidi_box_sync.printer import FIRMWARE, Printer, link_cfg_text
+
+PARENTS = os.path.join(HERE, 'data', 'orca_parents')  # Orca 2.5.2 system profiles the mirror profiles inherit
+MIRROR = os.path.join(HERE, 'data', 'mirror')  # the author's filament profiles of Orca
+# the list made by tools/filament_export/export.py (now in to_delete/) and on the printer 26–27.11.2026: the reference
+PRINTER_BASE = os.path.join(HERE, 'data', 'filament-0.4.reference.json')
+ORCA_DATA = os.path.join(os.environ.get('APPDATA', ''), 'OrcaSlicer')
+
+
+def load(path):
+    with open(path, encoding='utf-8', newline='') as f:
+        return f.read()
+
+
+PARENT_INDEX = {}
+
+
+def resolve(name, index=PARENT_INDEX):
+    """Settings of an Orca system profile with its parents, from the files export.py keeps (orca_parents/)."""
+    for vendor in ('Qidi', 'OrcaFilamentLibrary'):
+        if vendor not in index:
+            listing = json.loads(load(os.path.join(PARENTS, vendor + '.json')))
+            index[vendor] = {x['name']: vendor + '/' + x['sub_path'] for x in listing['filament_list']}
+        if name in index[vendor]:
+            d = json.loads(load(os.path.join(PARENTS, index[vendor][name])))
+            cfg = resolve(d['inherits']) if d.get('inherits') else {}
+            cfg.update(d)
+            return cfg
+    raise LookupError(name)
+
+
+def mirror_profiles():
+    """Our user profiles from data/mirror with the settings of their parents: those of the list on the printer
+    (the reference) and those without a code; profiles coded after it would change the reference."""
+    on_printer = json.loads(load(PRINTER_BASE))
+    out = []
+    for f in sorted(os.listdir(MIRROR)):
+        if f.endswith('.json'):
+            d = json.loads(load(os.path.join(MIRROR, f)))
+            cfg = resolve(d['inherits']) if d.get('inherits') else {}
+            cfg.update(d)
+            profile = Profile(fake_orca.FakePreset(d['name'], cfg, user=True))
+            if profile.base in on_printer or not profile.code_lines:
+                out.append(profile)
+    for name in ('Generic PLA @Qidi Q2 0.4 nozzle', 'QIDI PLA Rapido @Qidi Q2 0.4 nozzle'):
+        out.append(Profile(fake_orca.FakePreset(name, system=True)))
+    return out
+
+
+class NotesTest(unittest.TestCase):
+    def test_code_line_round_trip(self):
+        cases = [
+            ('', 'QFD04'),
+            ('note', 'QFD04'),
+            ('a\nbox_code: QFD01\nb "q" \\x;y', 'QFD09'),
+            ('a\nbox_code: QFD01\nb', None),
+            ('box_code:', 'QFD05'),
+        ]
+        for text, code in cases:
+            out = with_code(text, code)
+            self.assertEqual(unescape(escape(out)), out)
+            self.assertEqual(CODE_LINE_RE.findall(out), [code] if code else [])
+        self.assertEqual(with_code('note\nsecond', 'QFD04'), 'box_code: QFD04\nnote\nsecond')
+        self.assertEqual(with_code('a\nbox_code: QFD01\nb', 'QFD09'), 'a\nbox_code: QFD09\nb')
+
+    def test_profile_reads_serialized_notes(self):
+        p = Profile(fake_orca.FakePreset('X @Qidi Q2 0.4 nozzle', {'filament_notes': ['line; one\nbox_code: QFD07']}))
+        self.assertEqual(p.notes, 'line; one\nbox_code: QFD07')
+        self.assertEqual(p.code, 'QFD07')
+        self.assertEqual(p.base, 'X')
+
+
+class NameTest(unittest.TestCase):
+    def test_name_problems(self):
+        def profile(name, vendor):
+            return Profile(fake_orca.FakePreset(name, {'filament_vendor': [vendor]}, user=True))
+
+        self.assertIsNone(profile('PLASKO PLA Basic @Qidi Q2 0.4 nozzle', 'PLASKO').name_problem())
+        self.assertIn('two words', profile('PLASKO @Qidi Q2 0.4 nozzle', 'PLASKO').name_problem())
+        self.assertIn('empty', profile('PLASKO PLA Basic @Qidi Q2 0.4 nozzle', '').name_problem())
+        self.assertIn('"Generic"', profile('PLASKO PLA Basic @Qidi Q2 0.4 nozzle', 'Generic').name_problem())
+
+    @unittest.skipUnless(os.path.exists(os.path.join(ORCA_DATA, 'box_registry.json')), 'no registry of Orca here')
+    def test_misnamed_profile_keeps_its_record(self):
+        """A misnamed profile is left out of the build, but the record of its code stays on the printer."""
+        with tempfile.TemporaryDirectory() as orca_data:
+            shutil.copyfile(os.path.join(ORCA_DATA, 'box_registry.json'), os.path.join(orca_data, 'box_registry.json'))
+            Paths.orca_data = orca_data
+            printer_text = load(PRINTER_BASE)
+            factory = json.loads(FilamentBase.factory_text())
+            keys = {k for k in json.loads(printer_text) if k in factory}
+            profiles = mirror_profiles()
+            for p in profiles:
+                if p.base == 'Elegoo PLA Matte':
+                    p.preset.config['filament_vendor'] = ['Generic']
+            built = FilamentBase.build(profiles, FilamentBase.factory_text(), FilamentBase.registry_text(), keys)
+            self.assertEqual(built.text, printer_text)
+            self.assertEqual([name for name, _why in built.invalid], ['Elegoo PLA Matte'])
+
+
+class FirmwareTest(unittest.TestCase):
+    def test_firmware_from_the_screen_agent(self):
+        answers = {
+            '/server/extensions/list': {
+                'result': {'agents': [{'name': 'OrcaSlicer', 'version': '1.0.0'}, {'name': 'QD_Q2', 'version': 'X'}]}
+            },
+            '/server/client/info': {'result': {'clients': [{'client_name': 'QD_Q2', 'client_version': 'Y'}]}},
+        }
+
+        class FakePrinter(Printer):
+            def request(self, path, data=None, method=None, headers=None, timeout=10):
+                if path not in answers:
+                    raise OSError('no answer')
+                return json.dumps(answers[path]).encode()
+
+        printer = FakePrinter('1.2.3.4')
+        answers['/server/extensions/list']['result']['agents'][1]['version'] = FIRMWARE
+        self.assertIsNone(printer.unsupported())
+        answers['/server/extensions/list']['result']['agents'][1]['version'] = '01.01.04.01'
+        self.assertIn('01.01.04.01', printer.unsupported())
+        del answers['/server/extensions/list']  # the spare source
+        self.assertEqual(printer.firmware(), 'Y')
+        answers.clear()  # the screen has not connected yet
+        self.assertIsNone(printer.firmware())
+        self.assertIsNotNone(printer.unsupported())
+
+
+class AssignedTest(unittest.TestCase):
+    def test_slots_and_external_spool(self):
+        box = {'box_count': 1, 'box0_is_online': 1}
+        for k, (code, name) in enumerate((('QFD02', 'PETG Basic'), ('QFD02', 'PETG Basic'), ('QFD01', ''), ('', ''))):
+            box['box0_filament_info_%d_filament_id' % k] = code
+            box['box0_filament_info_%d_vendor_str' % k] = 'PLASKO' if name else ''
+            box['box0_filament_info_%d_filament_str' % k] = name
+        extra = {'filament_info': {'filament_id': 'QFA00', 'vendor_str': 'QIDI', 'filament_str': 'PLA Basic'}}
+        status = {'multi_color_controller': {'box': box, 'extra': extra}}
+
+        class FakePrinter(Printer):
+            def query(self, objects):
+                return status
+
+        printer = FakePrinter('1.2.3.4')
+        assigned = printer.assigned()
+        self.assertEqual(assigned['QFD02'], {'slots': ['1A', '1B'], 'name': 'PLASKO PETG Basic'})
+        self.assertEqual(assigned['QFA00']['slots'], ['external spool'])
+        self.assertEqual(printer.assigned_codes(), {'QFD01', 'QFD02', 'QFA00'})
+        self.assertEqual(
+            printer.describe_assigned(assigned, {'QFD02', 'QFA00'}),
+            'external spool — QIDI PLA Basic (QFA00); 1A, 1B — PLASKO PETG Basic (QFD02)',
+        )
+
+
+class FilamentBaseTest(unittest.TestCase):
+    @unittest.skipUnless(os.path.exists(os.path.join(ORCA_DATA, 'box_registry.json')), 'no registry of Orca here')
+    def test_same_as_on_the_printer(self):
+        """Our profiles give byte for byte the list export.py made and the printer has (mirror qidi_client/)."""
+        with tempfile.TemporaryDirectory() as orca_data:
+            shutil.copyfile(os.path.join(ORCA_DATA, 'box_registry.json'), os.path.join(orca_data, 'box_registry.json'))
+            Paths.orca_data = orca_data
+            printer_text = load(PRINTER_BASE)
+            factory = json.loads(FilamentBase.factory_text())
+            registry_text = FilamentBase.registry_text()
+
+            # nothing chosen yet: the built-in filaments on the printer
+            on_printer = {k for k in json.loads(printer_text) if k in factory}
+            self.assertEqual(FactorySelection.keys(factory, printer_text), on_printer)
+            keys = BaseUpload.factory_keys(factory, printer_text, set())
+            built = FilamentBase.build(mirror_profiles(), FilamentBase.factory_text(), registry_text, keys)
+            self.assertEqual(built.text, printer_text)
+            self.assertEqual(built.registry_text, registry_text)
+
+            # chosen on the tab: one Bambu added, Rapido unticked; a loaded Polymaker spool keeps its record
+            bambu = next(k for k in factory if k.startswith('Bambu '))
+            polymaker = next(k for k in factory if k.startswith('Polymaker '))
+            FactorySelection.save((on_printer - {'QIDI PLA Rapido'}) | {bambu}, [])
+            keys = BaseUpload.factory_keys(factory, printer_text, {factory[polymaker]['filament_id']})
+            built = FilamentBase.build(mirror_profiles(), FilamentBase.factory_text(), registry_text, keys)
+            add, remove, change = FilamentBase.changes(printer_text, built.text)
+            self.assertEqual(set(add), {bambu, polymaker})
+            self.assertEqual((remove, change), ([], []))
+
+            # your filaments: one left out goes, unless it is loaded; one without a profile goes, unless loaded
+            FactorySelection.save(on_printer, [])
+            keys = BaseUpload.factory_keys(factory, printer_text, set())
+            no_elegoo = [p for p in mirror_profiles() if p.base != 'Elegoo PLA Matte']
+            qfd02 = 'QFD02'
+            for profiles, skipped, loaded, gone in (
+                (mirror_profiles(), {'PLASKO PETG Basic'}, set(), ['PLASKO PETG Basic']),
+                (mirror_profiles(), {'PLASKO PETG Basic'}, {qfd02}, []),
+                (no_elegoo, set(), set(), ['Elegoo PLA Matte']),
+                (no_elegoo, set(), {'QFD01'}, []),
+            ):
+                built = FilamentBase.build(profiles, FilamentBase.factory_text(), registry_text, keys, skipped, loaded)
+                self.assertEqual(FilamentBase.changes(printer_text, built.text), ([], gone, []))
+                self.assertEqual(built.registry_text, registry_text)
+
+
+FACTORY_INDEX = os.path.join(HERE, 'data', 'fluidd', 'index.factory.html')  # ~/fluidd/index.html of 01.01.03.04
+
+
+class FluiddTest(unittest.TestCase):
+    @unittest.skipUnless(os.path.exists(FACTORY_INDEX), 'no unpacked firmware 01.01.03.04 here')
+    def test_factory_part(self):
+        """Our line is recognised and taken out; any other change of index.html means "not the factory Fluidd"."""
+        index = load(FACTORY_INDEX)
+        self.assertEqual(FluiddFix.factory_part(index), index)
+        ours = index.replace(ANCHOR, ANCHOR + script_line('box'), 1)
+        self.assertIn('box.js?v=34be958a"', ours)  # MD5 of "box"
+        self.assertEqual(FluiddFix.factory_part(ours), index)
+        no_version = ANCHOR + '    <script defer src="./qidi_box_sync/box.js"></script>\n'
+        self.assertEqual(FluiddFix.factory_part(index.replace(ANCHOR, no_version, 1)), index)
+        self.assertIsNone(FluiddFix.factory_part(ours.replace('</body>', '<script></script></body>')))
+
+    @unittest.skipUnless(os.path.exists(FACTORY_INDEX), 'no unpacked firmware 01.01.03.04 here')
+    def test_overview(self):
+        """What the tab says for each state of the printer's Fluidd and Moonraker."""
+        index = load(FACTORY_INDEX)
+        with tempfile.TemporaryDirectory() as data:
+            for folder, name, text in (
+                ('fluidd', 'box.js', 'box'),
+                ('moonraker', 'metadata.py', 'ours, by the QIDI Box Sync project'),
+                ('moonraker', 'metadata.factory', 'factory'),
+            ):
+                os.makedirs(os.path.join(data, folder), exist_ok=True)
+                with open(os.path.join(data, folder, name), 'w', encoding='utf-8', newline='') as f:
+                    f.write(text)
+            self.addCleanup(setattr, Paths, 'data', Paths.data)  # the other tests read the plugin's data
+            Paths.data = data
+            ours_index = index.replace(ANCHOR, ANCHOR + script_line('box'), 1)
+            old_index = index.replace(ANCHOR, ANCHOR + script_line('old box'), 1)
+            box = '.qidi_fluidd/qidi_box_sync/box.js'
+            ours = 'ours, by the QIDI Box Sync project'
+            # meta: our metadata.py last put into Moonraker (in .qidi_box_sync/); none — Moonraker has its own
+            for files, text, can_install, can_remove in (
+                ({}, 'connect the plugin to the printer first', True, False),
+                ({'index': index}, 'Not installed.', True, False),
+                ({'index': ours_index, 'meta': ours, box: 'box'}, 'Installed.', False, True),
+                ({'index': old_index, 'meta': ours, box: 'old box'}, 'box.js, index.html.', True, True),
+                ({'index': index, 'meta': ours}, 'box.js, index.html.', True, True),
+                ({'index': ours_index, box: 'box'}, ': metadata.py.', True, True),
+                ({'index': ours_index, 'meta': 'older', box: 'box'}, ': metadata.py.', True, True),
+                ({'index': index + '<!-- -->'}, 'Fluidd on the printer', False, False),
+            ):
+                paths = {
+                    '.qidi_fluidd/index.html': files.get('index'),
+                    '.qidi_box_sync/metadata.py': files.get('meta'),
+                }
+                paths[box] = files.get(box)
+
+                class FakePrinter(Printer):
+                    def read_config(self, path, paths=paths):
+                        return paths.get(path)
+
+                out = FluiddFix.overview(FakePrinter('1.2.3.4'))
+                self.assertIn(text, out['text'], files)
+                self.assertEqual((out['can_install'], out['can_remove']), (can_install, can_remove), files)
+
+    def test_link_file(self):
+        """The helper file for the filament list link stays as shown to the author; more links, more commands."""
+        self.assertEqual(
+            link_cfg_text(['.qidi_filaments']),
+            '# Written by the OrcaSlicer plugin QIDI Box Sync to make the .qidi_filaments link; it deletes this file '
+            'right after.\n[gcode_shell_command QIDI_BOX_SYNC_LINK]\ncommand: ln -sn '
+            '/home/mks/QIDI_Client/resource/filament_config /home/mks/printer_data/config/.qidi_filaments\n'
+            'timeout: 5\nverbose: False\n',
+        )
+        two = link_cfg_text(['.qidi_fluidd', '.qidi_filaments'])
+        self.assertIn('[gcode_shell_command QIDI_BOX_SYNC_LINK]\ncommand: ln -sn /home/mks/fluidd ', two)
+        self.assertIn('[gcode_shell_command QIDI_BOX_SYNC_LINK_2]\ncommand: ln -sn /home/mks/QIDI_Client/', two)
+
+    def test_copy_file(self):
+        """Moonraker's metadata.py is replaced by a shell command, only over the factory file or one of ours."""
+        text = copy_cfg_text('metadata.py')
+        self.assertIn('cp /home/mks/printer_data/config/.qidi_box_sync/metadata.py metadata.py', text)
+        self.assertIn("grep -q 'by the QIDI Box Sync project' metadata.py", text)
+        self.assertIn('fea5d8481843b83a44d7d3a4d289052d  metadata.py', text)
+        self.assertIn('verbose: True', text)
+        self.assertNotIn(';', text.split('command: ')[1])  # Klipper's config takes " ;" for a comment
+
+
+class BuildTest(unittest.TestCase):
+    def test_built_plugin_loads(self):
+        text = build.build()
+        path = os.path.join(HERE, '_built_plugin.py')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text)
+        try:
+            spec = importlib.util.spec_from_file_location('_built_plugin', path)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            self.assertTrue(hasattr(module, 'QidiBoxSync'))
+            self.assertTrue(hasattr(module, 'BoxTab'))
+            module.Lang.code = 'ru'
+            self.assertEqual(module._('Yours:'), 'Ваши:')
+        finally:
+            os.remove(path)
+
+
+if __name__ == '__main__':
+    unittest.main()

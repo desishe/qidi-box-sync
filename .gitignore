@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.mo
+node_modules/
+# the built plugin: build.py makes it from src/
+/dist/
+tests/_built_plugin.py
