@@ -4,7 +4,7 @@ The names carry no version: the release files keep the same names, so the links 
 always give the latest one, and Orca, which keys a local plugin by the file name, replaces the old version on install.
 _any is the "any system" mark Orca Cloud wants in the name; Orca builds the standard wheel name from METADATA itself.
 
-    python -I -B pack.py
+    uv run python -B pack.py
 
 The zip: the folder qidi_box_sync/ as Orca wants it in orca_plugins/ (the built file and data/), plus the license,
 the notices and INSTALL.txt with how to put it in. Same files as install.py puts into Orca.

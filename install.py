@@ -1,6 +1,6 @@
 """Builds the plugin and copies it into OrcaSlicer: %APPDATA%\\OrcaSlicer\\orca_plugins\\qidi_box_sync\\.
 
-    python -I -B install.py
+    uv run python -B install.py
 
 Then in Orca: Plugins, the QIDI Box Sync line, "Reload" (no restart needed)."""
 
