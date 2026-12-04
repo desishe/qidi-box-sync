@@ -3,6 +3,13 @@
 Versions: the plugin and Python use PEP 440 (`1.0.0b1`), git tags and releases — Semantic Versioning
 (`v1.0.0-beta.1`); both name the same version.
 
+## 1.0.4 — 2026-12-04
+
+- Filament list: with Generic PLA ticked off on the tab and the list sent, the tab stopped with "The file behind
+  .qidi_filaments is not a filament list: Generic PLA" and could not even restore the factory list. Any built-in
+  filament may be left out now: the plugin only wants codes in every record and QIDI PLA Rapido, which it always
+  keeps.
+
 ## 1.0.3 — 2026-12-04
 
 - Help: the Vendor field of a filament profile is required, without it the filament does not go to the printer (the
