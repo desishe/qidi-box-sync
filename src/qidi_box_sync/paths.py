@@ -19,14 +19,28 @@ def read_json(path):
     return json.loads(read_text(path))
 
 
+def find_orca_data(here):
+    """The Orca data folder: the one holding orca_plugins/, however deep the plugin is in it — its own folder, a wheel
+    Orca unpacked (<plugin>/__whl_extracted__/<package>/<package>/), a plugin of Orca Cloud (_subscribed/<user>/<id>/).
+    Outside orca_plugins (the sources) — two folders up."""
+    path = here
+    while os.path.basename(path) != 'orca_plugins':
+        parent = os.path.dirname(path)
+        if parent == path:
+            return os.path.dirname(os.path.dirname(here))
+        path = parent
+    return os.path.dirname(path)
+
+
 class Paths:
-    """The plugin folder (<Orca data folder>/orca_plugins/<folder>) with data/ inside, and the Orca data folder.
+    """The plugin folder (<Orca data folder>/orca_plugins/<folder>, or the package unpacked from the wheel) with data/
+    inside, and the Orca data folder.
 
     In the sources the folder is the package; tests point the attributes elsewhere."""
 
     here = os.path.dirname(os.path.abspath(__file__))
     data = os.path.join(here, 'data')
-    orca_data = os.path.dirname(os.path.dirname(here))
+    orca_data = find_orca_data(here)
 
     @classmethod
     def factory(cls):
