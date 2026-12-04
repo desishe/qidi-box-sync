@@ -21,12 +21,23 @@ INSTALL = """QIDI Box Sync {version} - OrcaSlicer plugin for the QIDI Q2 with th
 
 Needs: OrcaSlicer 2.5.2 or newer, QIDI Q2 on firmware 01.01.03.04, the printer added in Orca with its network address.
 
-1. Unpack the folder qidi_box_sync into %APPDATA%\\OrcaSlicer\\orca_plugins\\
-   (create orca_plugins if there is none): you get
-   %APPDATA%\\OrcaSlicer\\orca_plugins\\qidi_box_sync\\qidi_box_sync.py
-2. Start OrcaSlicer (or restart it), open File > Plugins, tick QIDI Box Sync to activate it.
+1. In OrcaSlicer: Help > Show Configuration Folder. Unpack the folder qidi_box_sync into orca_plugins there
+   (create orca_plugins if there is none): you get orca_plugins/qidi_box_sync/qidi_box_sync.py
+2. Restart OrcaSlicer, open File > Plugins, tick QIDI Box Sync to activate it.
 3. Orca asks for permissions: allow them. The tab "Q2 QidiBox" appears next to Prepare, Preview, Device.
 4. On the tab: "Help".
+
+A new version: unpack it over the old folder.
+
+The configuration folder, if Orca is not at hand:
+   Windows   %APPDATA%\\OrcaSlicer
+   macOS     ~/Library/Application Support/OrcaSlicer
+   Linux     ~/.config/OrcaSlicer
+   Flatpak   ~/.var/app/com.orcaslicer.OrcaSlicer/config/OrcaSlicer
+
+Easier: the .whl file of the same release installs from Orca itself, without folders:
+https://github.com/desishe/qidi-box-sync#install
+Put in only one of the two: Orca counts the folder and the .whl as two plugins.
 
 Your printer, your call: use the plugin at your own risk; the author takes no responsibility for damage
 caused by misuse. You have been warned.
@@ -37,13 +48,24 @@ QIDI Box Sync {version} - плагин OrcaSlicer для QIDI Q2 с QIDI Box
 
 Нужно: OrcaSlicer 2.5.2 или новее, QIDI Q2 с прошивкой 01.01.03.04, принтер добавлен в Orca с сетевым адресом.
 
-1. Распакуйте папку qidi_box_sync в %APPDATA%\\OrcaSlicer\\orca_plugins\\
-   (если папки orca_plugins нет - создайте): должно получиться
-   %APPDATA%\\OrcaSlicer\\orca_plugins\\qidi_box_sync\\qidi_box_sync.py
-2. Запустите OrcaSlicer (или перезапустите), откройте Файл > Плагины, отметьте QIDI Box Sync.
+1. В OrcaSlicer: Помощь > Открыть папку слайсера. Распакуйте папку qidi_box_sync в orca_plugins внутри неё
+   (если папки orca_plugins нет - создайте): должно получиться orca_plugins/qidi_box_sync/qidi_box_sync.py
+2. Перезапустите OrcaSlicer, откройте Файл > Плагины, отметьте QIDI Box Sync.
 3. Orca спросит разрешения - разрешите. Рядом с «Подготовкой», «Предпросмотром», «Принтером» появится
    вкладка «Q2 QidiBox».
 4. На вкладке - «Как пользоваться».
+
+Новая версия: распакуйте её поверх старой папки.
+
+Папка слайсера, если Orca нет под рукой:
+   Windows   %APPDATA%\\OrcaSlicer
+   macOS     ~/Library/Application Support/OrcaSlicer
+   Linux     ~/.config/OrcaSlicer
+   Flatpak   ~/.var/app/com.orcaslicer.OrcaSlicer/config/OrcaSlicer
+
+Проще: файл .whl из того же релиза ставится из самой Orca, без папок:
+https://github.com/desishe/qidi-box-sync/blob/main/README.ru.md#установка
+Ставьте что-то одно: папку и .whl Orca считает двумя разными плагинами.
 
 Принтер ваш, и решения ваши: плагином вы пользуетесь на свой страх и риск, а за поломки от неверного
 обращения автор ответственности не несёт. Мы вас предупреждали.

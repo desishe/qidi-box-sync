@@ -19,6 +19,42 @@ Nothing goes to the printer by itself: every change is shown in a window first.
 > Your printer, your call: use the plugin at your own risk; the author takes no responsibility for damage caused by
 > misuse. You have been warned.
 
+## Install
+
+Download from [Releases](https://github.com/desishe/qidi-box-sync/releases/latest):
+
+- `qidi_box_sync-<version>-py3-none-any.whl` — the plugin as one file, installs from Orca itself;
+- `qidi_box_sync-<version>.zip` — the same plugin as a folder, to put in by hand.
+
+Put in only one of the two: Orca counts the folder and the .whl as two plugins.
+
+**The .whl** — the same on Windows, macOS and Linux:
+
+1. In OrcaSlicer open File > Plugins.
+2. Open the arrow of "Install plugin", choose "Install local plugin" and pick the .whl file.
+3. Orca asks for permissions: allow them. The tab **Q2 QidiBox** appears next to Prepare, Preview, Device.
+
+A new version: first remove the old one in File > Plugins, then install the new .whl. Orca keeps each .whl apart by
+its file name, so the old version would stay as a second plugin.
+
+**The zip:**
+
+1. In OrcaSlicer: Help > Show Configuration Folder. Unpack the folder `qidi_box_sync` into `orca_plugins` there
+   (create `orca_plugins` if there is none): you get `orca_plugins/qidi_box_sync/qidi_box_sync.py`.
+2. Restart OrcaSlicer, open File > Plugins and tick QIDI Box Sync.
+3. Allow the permissions, as above.
+
+A new version: unpack it over the old folder.
+
+The configuration folder, if Orca is not at hand:
+
+| System | Folder |
+|---|---|
+| Windows | `%APPDATA%\OrcaSlicer` |
+| macOS | `~/Library/Application Support/OrcaSlicer` |
+| Linux | `~/.config/OrcaSlicer` |
+| Linux, Flatpak | `~/.var/app/com.orcaslicer.OrcaSlicer/config/OrcaSlicer` |
+
 ## Documentation
 
 The same help as on the tab, by its sections:
