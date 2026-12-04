@@ -127,10 +127,15 @@ class FilamentBase:
             if not lines:
                 continue
             if len(lines) > 1:
-                raise ValueError(_('%s: several box_code in the notes') % p.name)
+                raise ValueError(_('%s: the notes of the profile have several box_code lines. Leave one.') % p.name)
             code = lines[0]
             if code and not CODE_RE.fullmatch(code):
-                raise ValueError(_('%s: box_code "%s" is not QF<letter><two digits>') % (p.name, code))
+                raise ValueError(
+                    _(
+                        '%s: "%s" in the notes is not a Box code (QFD01 and the like). Choose the code again in My profiles.'
+                    )
+                    % (p.name, code)
+                )
             if code in factory_ids:
                 continue
             problem = p.name_problem()
@@ -147,7 +152,13 @@ class FilamentBase:
                 'first': int(float(p.value('nozzle_temperature_initial_layer').split(',')[0])),
             }
             if p.base in ours and ours[p.base] != rec:
-                raise ValueError(_('%s: the profiles of different printers differ') % p.base)
+                raise ValueError(
+                    _(
+                        '%s: the profiles of this filament for different printers differ in the code, vendor, type or '
+                        'first layer temperature. Make them the same: the printer list has one record for the filament.'
+                    )
+                    % p.base
+                )
             ours[p.base] = rec
 
         # our code: notes and registry agree; empty — the registry code (if the filament is there) or the next free QFD
@@ -158,12 +169,22 @@ class FilamentBase:
         for key, r in ours.items():
             rc = reg_code.get(key)
             if r['code'] and rc and r['code'] != rc:
-                raise ValueError(_('%s: %s in the notes, %s in the registry') % (key, r['code'], rc))
+                raise ValueError(
+                    _(
+                        '%s: the notes have the code %s, but this filament was given %s before: the printer and the '
+                        'spools know it by that code. Put %s back in My profiles.'
+                    )
+                    % (key, r['code'], rc, rc)
+                )
             if r['code'] and not rc and r['code'] in code_key:
                 old_key = code_key[r['code']]
                 if old_key in ours:
-                    raise ValueError(_('code %s at "%s" and at "%s"') % (r['code'], key, old_key))
-                del reg_blocks[old_key]  # renamed profile: the record follows the code
+                    raise ValueError(
+                        _('Code %s is in "%s", but it was given to "%s". Give "%s" a new code in My profiles.')
+                        % (r['code'], key, old_key, key)
+                    )
+                # renamed profile: the record follows the code; two profiles renamed from one meet the check below
+                reg_blocks.pop(old_key, None)
             if not r['code']:
                 if rc:
                     r['code'] = rc
@@ -173,23 +194,41 @@ class FilamentBase:
                 new_codes.append((key, r['code']))
         codes = [r['code'] for r in ours.values()]
         if len(set(codes)) != len(codes):
+            twice = sorted({c for c in codes if codes.count(c) > 1})
             raise ValueError(
-                _('duplicate code in the profiles: %s') % ', '.join(sorted(c for c in codes if codes.count(c) > 1))
+                _('One code in several profiles: %s. Give each filament its own code in My profiles.')
+                % '; '.join('%s — %s' % (c, ', '.join(k for k, r in ours.items() if r['code'] == c)) for c in twice)
             )
         for key, c in reg_code.items():
-            if key not in ours and c in codes:
+            # a record gone to a renamed profile is not left without one
+            if key not in ours and key in reg_blocks and c in codes:
                 raise ValueError(
-                    _('code %s of the registry record "%s" without a profile is taken by another profile') % (c, key)
+                    _(
+                        'Code %s was given to "%s", which has no profile now, and another profile has it. Give that '
+                        'profile a new code in My profiles.'
+                    )
+                    % (c, key)
                 )
             if c in factory_ids:
-                raise ValueError(_('code %s of "%s" is taken by a factory record') % (c, key))
+                raise ValueError(
+                    _(
+                        'Your filament "%s" has %s, a code of the built-in QIDI list. This is a plugin error: write to the author.'
+                    )
+                    % (key, c)
+                )
 
         # records from the profiles after Generic of the same type
         new_reg = dict(reg_blocks)  # registry records without a profile stay: tags may carry their codes
         for key, r in ours.items():
             gen = 'Generic ' + r['type']
             if gen not in factory:
-                raise ValueError(_('%s: no "%s" in the built-in list to copy') % (key, gen))
+                raise ValueError(
+                    _(
+                        '%s: the built-in QIDI list has no "%s", and the record of your filament is made from it. '
+                        'Set a type the list has in the profile: PLA, PETG, ABS and others.'
+                    )
+                    % (key, gen)
+                )
             b = list(dict(factory_blocks)[gen])
             b[0] = '  "%s": {' % key
             b = [
@@ -208,7 +247,9 @@ class FilamentBase:
                 nozzle_temperature=[factory[gen]['nozzle_temperature'][0], r['first'] + 10],
             )
             if rec != want:
-                raise ValueError(_('%s: the record came out wrong') % key)
+                raise ValueError(
+                    _('The record of "%s" came out wrong. This is a plugin error: write to the author.') % key
+                )
             new_reg[key] = b
         reg_out = cls.join(
             sorted(new_reg.items(), key=lambda kb: json.loads('{' + '\n'.join(kb[1]) + '}')[kb[0]]['filament_id'])
@@ -235,7 +276,9 @@ class FilamentBase:
         keys = [k for k, _b in cls.blocks(text)]
         ids = [v['filament_id'] for v in base.values()]
         if len(keys) != len(set(keys)) or len(ids) != len(set(ids)):
-            raise ValueError(_('duplicate key or code in the list'))
+            raise ValueError(
+                _('The list came out with a filament or a code twice. This is a plugin error: write to the author.')
+            )
         for k, v in base.items():
             nt = v['nozzle_temperature']
             if (
@@ -244,9 +287,16 @@ class FilamentBase:
                 or len(nt) != 2
                 or not all(isinstance(x, int) for x in nt)
             ):
-                raise ValueError(_('record "%s" failed the field check') % k)
+                raise ValueError(
+                    _('The record of "%s" came out wrong. This is a plugin error: write to the author.') % k
+                )
         if 'QIDI PLA Rapido' not in base:
-            raise ValueError(_('no QIDI PLA Rapido record: the reset button on the screen sets it'))
+            raise ValueError(
+                _(
+                    'The list came out without QIDI PLA Rapido, which the reset button on the printer screen sets. '
+                    'This is a plugin error: write to the author.'
+                )
+            )
 
     @staticmethod
     def changes(old_text, new_text):

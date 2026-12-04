@@ -148,44 +148,41 @@ msgstr "В printer.cfg нет [include klipper-macros-qd/*.cfg]: эта прош
 msgid "Klipper did not start with the helper file (%s). The file was deleted, Klipper restarted."
 msgstr "Klipper не запустился с вспомогательным файлом (%s). Файл удалён, Klipper перезапущен."
 
-msgid "%s: several box_code in the notes"
-msgstr "%s: в заметках несколько box_code"
+msgid "%s: the notes of the profile have several box_code lines. Leave one."
+msgstr "%s: в заметках профиля несколько строк box_code. Оставьте одну."
 
-msgid "%s: box_code \"%s\" is not QF<letter><two digits>"
-msgstr "%s: box_code «%s» не вида QF<буква><две цифры>"
+msgid "%s: \"%s\" in the notes is not a Box code (QFD01 and the like). Choose the code again in My profiles."
+msgstr "%s: «%s» в заметках — не код Box (QFD01 и подобные). Выберите код заново в «Моих профилях»."
 
-msgid "%s: the profiles of different printers differ"
-msgstr "%s: профили разных принтеров расходятся"
+msgid "%s: the profiles of this filament for different printers differ in the code, vendor, type or first layer temperature. Make them the same: the printer list has one record for the filament."
+msgstr "%s: профили этого пластика для разных принтеров расходятся в коде, производителе, типе или температуре первого слоя. Сделайте их одинаковыми: в списке принтера у пластика одна запись."
 
-msgid "%s: %s in the notes, %s in the registry"
-msgstr "%s: в заметках %s, в реестре %s"
+msgid "%s: the notes have the code %s, but this filament was given %s before: the printer and the spools know it by that code. Put %s back in My profiles."
+msgstr "%s: в заметках код %s, а раньше этому пластику был выдан %s — по нему пластик знают принтер и катушки. Верните %s в «Моих профилях»."
 
-msgid "code %s at \"%s\" and at \"%s\""
-msgstr "код %s у «%s» и у «%s»"
+msgid "Code %s is in \"%s\", but it was given to \"%s\". Give \"%s\" a new code in My profiles."
+msgstr "Код %s стоит у «%s», но он выдан пластику «%s». Дайте «%s» новый код в «Моих профилях»."
 
-msgid "duplicate code in the profiles: %s"
-msgstr "повтор кода в профилях: %s"
+msgid "One code in several profiles: %s. Give each filament its own code in My profiles."
+msgstr "Один код у нескольких профилей: %s. Дайте каждому пластику свой код в «Моих профилях»."
 
-msgid "code %s of the registry record \"%s\" without a profile is taken by another profile"
-msgstr "код %s записи реестра «%s» без профиля занят другим профилем"
+msgid "Code %s was given to \"%s\", which has no profile now, and another profile has it. Give that profile a new code in My profiles."
+msgstr "Код %s был выдан пластику «%s», у которого сейчас нет профиля, а стоит он у другого профиля. Дайте тому профилю новый код в «Моих профилях»."
 
-msgid "code %s of \"%s\" is taken by a factory record"
-msgstr "код %s записи «%s» занят заводской записью"
+msgid "Your filament \"%s\" has %s, a code of the built-in QIDI list. This is a plugin error: write to the author."
+msgstr "У вашего пластика «%s» код %s из встроенного списка QIDI. Это ошибка плагина: напишите автору."
 
-msgid "%s: no \"%s\" in the built-in list to copy"
-msgstr "%s: во встроенном списке нет записи «%s» для образца"
+msgid "%s: the built-in QIDI list has no \"%s\", and the record of your filament is made from it. Set a type the list has in the profile: PLA, PETG, ABS and others."
+msgstr "%s: во встроенном списке QIDI нет «%s», а запись вашего пластика делается по ней. Укажите в профиле тип, который в списке есть: PLA, PETG, ABS и другие."
 
-msgid "%s: the record came out wrong"
-msgstr "%s: запись собралась не так"
+msgid "The record of \"%s\" came out wrong. This is a plugin error: write to the author."
+msgstr "Запись «%s» собралась неверно. Это ошибка плагина: напишите автору."
 
-msgid "duplicate key or code in the list"
-msgstr "повтор ключа или кода в списке"
+msgid "The list came out with a filament or a code twice. This is a plugin error: write to the author."
+msgstr "В списке дважды оказался пластик или код. Это ошибка плагина: напишите автору."
 
-msgid "record \"%s\" failed the field check"
-msgstr "запись «%s» не прошла проверку полей"
-
-msgid "no QIDI PLA Rapido record: the reset button on the screen sets it"
-msgstr "нет записи QIDI PLA Rapido — её ставит кнопка сброса на экране"
+msgid "The list came out without QIDI PLA Rapido, which the reset button on the printer screen sets. This is a plugin error: write to the author."
+msgstr "В списке нет QIDI PLA Rapido, а его ставит кнопка сброса на экране принтера. Это ошибка плагина: напишите автору."
 
 msgid "My profiles"
 msgstr "Мои профили"

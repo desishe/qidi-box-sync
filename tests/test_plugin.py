@@ -74,6 +74,17 @@ def mirror_profiles():
     return out
 
 
+def user_profile(base, notes, ftype='PLA'):
+    """A user profile of the Q2 with the vendor from the name, the code line in the notes and the type."""
+    config = {
+        'filament_notes': [notes],
+        'filament_vendor': [base.split()[0]],
+        'filament_type': [ftype],
+        'nozzle_temperature_initial_layer': ['220'],
+    }
+    return Profile(fake_orca.FakePreset(base + ' @Qidi Q2 0.4 nozzle', config, user=True))
+
+
 class NotesTest(unittest.TestCase):
     def test_code_line_round_trip(self):
         cases = [
@@ -233,6 +244,65 @@ class FilamentBaseTest(unittest.TestCase):
         factory_text = FilamentBase.factory_text()
         built = FilamentBase.build([profile], factory_text, '{\n}\n', set(json.loads(factory_text)))
         self.assertEqual(json.loads(built.text)['Elegoo PLA Matte']['nozzle_temperature'][1], 240)
+
+    def test_renamed_profile_keeps_its_code(self):
+        """A renamed profile keeps its code: the record of the code takes the new name, the old one leaves."""
+        factory_text = FilamentBase.factory_text()
+        registry = load(REGISTRY)  # QFD01 Elegoo PLA Matte
+        built = FilamentBase.build(
+            [user_profile('Elegoo PLA Silk', 'box_code: QFD01')], factory_text, registry, set(json.loads(factory_text))
+        )
+        listed, kept = json.loads(built.text), json.loads(built.registry_text)
+        self.assertEqual(
+            (listed['Elegoo PLA Silk']['filament_id'], kept['Elegoo PLA Silk']['filament_id']), ('QFD01', 'QFD01')
+        )
+        self.assertNotIn('Elegoo PLA Matte', listed)
+        self.assertNotIn('Elegoo PLA Matte', kept)
+        self.assertEqual(built.new_codes, [])
+
+    def test_broken_codes_stop_the_build(self):
+        """Codes that do not add up stop the build with the reason and what to do, and nothing goes to the printer."""
+        profile = user_profile
+        factory_text = FilamentBase.factory_text()
+        factory = json.loads(factory_text)
+        registry = load(REGISTRY)  # QFD01 Elegoo PLA Matte, QFD02 PLASKO PETG Basic, QFD03 U3PRINT ABS GeF
+        qidi = factory['QIDI PLA Basic']['filament_id']
+        for profiles, registry_text, why in (
+            ([profile('Elegoo PLA Matte', 'box_code: QFD01\nbox_code: QFD02')], registry, 'box_code lines. Leave one.'),
+            ([profile('Elegoo PLA Matte', 'box_code: QFD1')], registry, '"QFD1" in the notes is not a Box code'),
+            (
+                [profile('Elegoo PLA Matte', 'box_code: QFD02')],
+                registry,
+                'the notes have the code QFD02, but this filament was given QFD01 before',
+            ),
+            (
+                [profile('Elegoo PLA Silk', 'box_code: QFD01'), profile('Elegoo PLA Matte', 'box_code:')],
+                registry,
+                'Code QFD01 is in "Elegoo PLA Silk", but it was given to "Elegoo PLA Matte". Give "Elegoo PLA Silk" a new',
+            ),
+            (
+                [
+                    profile('Elegoo PLA Silk', 'box_code: QFD09'),
+                    profile('Elegoo PETG Rapid', 'box_code: QFD09', 'PETG'),
+                ],
+                registry,
+                'One code in several profiles: QFD09 — Elegoo PLA Silk, Elegoo PETG Rapid.',
+            ),
+            (
+                [profile('Elegoo PLA Silk', 'box_code: QFD01'), profile('Elegoo PLA Glow', 'box_code: QFD01')],
+                registry,
+                'One code in several profiles: QFD01 — Elegoo PLA Silk, Elegoo PLA Glow.',
+            ),
+            ([], registry.replace('"QFD03"', '"%s"' % qidi), 'filament "U3PRINT ABS GeF" has %s' % qidi),
+            (
+                [profile('Elegoo PEEK HT', 'box_code:', 'PEEK')],
+                registry,
+                'the built-in QIDI list has no "Generic PEEK"',
+            ),
+        ):
+            with self.assertRaises(ValueError, msg=why) as caught:
+                FilamentBase.build(profiles, factory_text, registry_text, set(factory))
+            self.assertIn(why, str(caught.exception))
 
 
 FACTORY_INDEX = os.path.join(HERE, 'data', 'fluidd', 'index.factory.html')  # ~/fluidd/index.html of 01.01.03.04
