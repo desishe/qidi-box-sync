@@ -190,9 +190,14 @@ if PagesBase is not None:
 @orca.plugin
 class QidiBoxSync(orca.base):
     def register_capabilities(self):
-        # A thread for the work. The network to the printer is asked for by Orca on the first request: the address
-        # comes from the printer settings of each user.
-        orca.request_permissions(threading=True)
+        # A thread for the work and the network to the Q2 of Orca's printer settings: the whole address, one prompt at
+        # load. Asked on a request instead, Orca denies the request and grants that one path only, a prompt for each.
+        # Another printer chosen later is asked for on its requests until the next load.
+        try:
+            ip = '' if OrcaApp.not_q2() else OrcaApp.printer().ip
+        except Exception:  # noqa: BLE001 - no presets to read at load: the prompts on the requests stay
+            ip = ''
+        orca.request_permissions(threading=True, network=['http://%s' % ip] if ip else [])
         orca.register_capability(SyncBoxSlots)
         if PagesBase is not None:
             orca.register_capability(BoxTab)
