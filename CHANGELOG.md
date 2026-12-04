@@ -3,6 +3,25 @@
 Versions: the plugin and Python use PEP 440 (`1.0.0b1`), git tags and releases — Semantic Versioning
 (`v1.0.0-beta.1`); both name the same version.
 
+## 1.0.6 — 2026-12-05
+
+- Variants: My profiles has a "Main" column. Profiles of one filament with one code are orange until the main one is
+  marked; the others become its variants and move under it, their code "QFD03 — variant of U3PRINT ABS GeF". This
+  replaces the "variant of" choice of 1.0.5. A filament left with variants only (its main profile deleted) is orange
+  too, until one is marked main again.
+- My profiles: "Not written yet: press Write codes" under the table while a choice differs from the profiles.
+- My profiles: one code in profiles of different filaments is orange, with a hint to give one a new code.
+- Box slots: a slot with one code in several profiles says what to do, with a link to the help; the hint to turn a
+  profile on in Orca no longer shows for it.
+- Prepare window: one "Profile" column with a list for each filament: the profile now in the project, the recommended
+  one and its variants. The ticks are gone: the one marked "now" leaves a filament as it is. A variant already in the
+  project stays, before the window put the main profile over it. "Found by" says "picked by hand" for another choice.
+- Prepare window: a long reason wraps, the buttons are no longer cut off.
+- The Prepare window no longer opens on a profile picked in the filament settings of any filament but the first.
+- Profiles of the open project (Orca's copy "... nozzle(part.3mf)") are not counted: they made a slot ambiguous.
+- Removing box_variant from the notes left an empty line.
+- Help: the Prepare window and the variants with new screenshots.
+
 ## 1.0.5 — 2026-12-04
 
 - Variants: a second profile of a filament with settings of its own (a stronger fan for small parts) and the code of
