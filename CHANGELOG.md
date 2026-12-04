@@ -3,6 +3,11 @@
 Versions: the plugin and Python use PEP 440 (`1.0.0b1`), git tags and releases — Semantic Versioning
 (`v1.0.0-beta.1`); both name the same version.
 
+## 1.0.2 — 2026-12-04
+
+- The Russian translation is a text file next to the plugin (`locale/ru.json`): Orca Cloud's check could not read the
+  compiled `.mo` of 1.0.1 and marked the plugin medium risk.
+
 ## 1.0.1 — 2026-12-04
 
 The plugin is on Orca Cloud: subscribe to it in OrcaSlicer, File > Plugins (on Windows and Linux the menu ≡ next to
