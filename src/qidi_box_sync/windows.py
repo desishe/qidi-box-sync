@@ -5,6 +5,7 @@ import contextlib
 import html
 import os
 import threading
+import time
 
 import orca
 
@@ -337,7 +338,12 @@ class Window:
 
     @staticmethod
     def show(page, width, height):
-        """Shows the page; returns what it passed to orca.submit(), or None when closed."""
+        """Shows the page; returns what it passed to orca.submit(), or None when closed.
+
+        Returns once Orca has destroyed the window. On macOS on_submit comes inside WebKit's message callback, while
+        the window still holds the modal session of the whole app; a profile switch right after it (with Orca's
+        "Transfer or discard changes" dialog) went into that session and crashed Orca. On Windows the window is gone
+        by then anyway."""
         ui, done, result = orca.host.ui, threading.Event(), {}
 
         def on_submit(data):
@@ -353,9 +359,14 @@ class Window:
             win = ui.create_window(**kwargs)
         if threading.current_thread() is not threading.main_thread():
             done.wait(600)
-        with contextlib.suppress(RuntimeError):  # already closed by the user
-            if win.is_open():
-                win.close()
+            with contextlib.suppress(RuntimeError):  # already closed by the user
+                if not done.is_set() and win.is_open():  # no answer in 10 minutes
+                    win.close()
+                # is_open() turns False only when Orca destroys the window
+                end = time.time() + 5
+                while win.is_open() and time.time() < end:
+                    time.sleep(0.05)
+            time.sleep(0.2)
         return result.get('data')
 
     @classmethod
