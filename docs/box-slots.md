@@ -42,9 +42,9 @@ turned on in Orca: Orca puts no hidden profile into the project. A profile not t
 
    ![Synchronize AMS Filament Information](../src/qidi_box_sync/data/help_sync_dialog.webp)
 
-4. The plugin picks your profiles by the code of each slot and shows a window with the changes: untick those to leave
-   as they are and press "Apply". Red rows have no profile, the reason is under "Found by". The plugin does not set
-   colours: Orca's sync does.
+4. The plugin picks your profiles by the code of each slot and shows a window with a profile for each filament: the
+   recommended one is chosen, the one marked "now" leaves the filament as it is. Press "Apply". Red rows have no
+   profile, the reason is under "Found by". The plugin does not set colours: Orca's sync does.
 
    ![Box filaments → Prepare](../src/qidi_box_sync/data/help_sync_plan.webp)
 

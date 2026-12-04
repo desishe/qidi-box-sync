@@ -48,7 +48,8 @@ def with_code(text, code):
 
 def with_variant(text, variant):
     """Notes text with the box_variant line right after the box_code line, or without it."""
-    text = re.sub(r'^[ \t]*box_variant:.*(?:\r?\n|$)', '', text, flags=re.MULTILINE)
+    # the line with the line break before it: the last line of the notes leaves no empty line behind
+    text = re.sub(r'\r?\n[ \t]*box_variant:[^\r\n]*|^[ \t]*box_variant:[^\r\n]*(?:\r?\n|$)', '', text)
     if not variant:
         return text
     return CODE_LINE_RE.sub(lambda m: m.group(0) + '\nbox_variant: yes', text, count=1)

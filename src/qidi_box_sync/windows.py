@@ -3,6 +3,7 @@
 import base64
 import contextlib
 import html
+import json
 import os
 import threading
 import time
@@ -73,6 +74,7 @@ WINDOW_CSS = (
   .change details p, .change > p { margin: 2px 0 2px 16px; }
   .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
   tr.bad td { color: var(--qb-alert); }
+  .plan td:last-child { white-space: normal; min-width: 280px; }
 </style>"""
     % COMMON_CSS
 )
@@ -133,9 +135,10 @@ def help_body():
                 ),
                 (
                     _(
-                        'The plugin picks your profiles by the code of each slot and shows a window with the changes: '
-                        'untick those to leave as they are and press "Apply". Red rows have no profile, the reason is '
-                        'under "Found by". The plugin does not set colours: Orca\'s sync does.'
+                        'The plugin picks your profiles by the code of each slot and shows a window with a profile for '
+                        'each filament: the recommended one is chosen, the one marked "now" leaves the filament as it '
+                        'is. Press "Apply". Red rows have no profile, the reason is under "Found by". The plugin does '
+                        "not set colours: Orca's sync does."
                     ),
                     'help_sync_plan.webp',
                 ),
@@ -186,15 +189,25 @@ def help_body():
                     'Save a copy of the main profile in Orca under a new name: the same before " @", your own ending '
                     'after it, for example "U3PRINT ABS GeF @Qidi Q2 0.4 nozzle small".'
                 ),
-                _(
-                    'In "My profiles" choose "variant of" the main profile for the copy and press "Write codes". Code, '
-                    'vendor, type and first layer temperature stay those of the main profile; anything else may differ.'
+                (
+                    _(
+                        'In "My profiles" the copy and the main profile are orange, one code for two profiles. Mark '
+                        'the main one under "Main" and press "Write codes": the copy moves under it as its variant, '
+                        'with the code of the main profile. Code, vendor, type and first layer temperature stay those '
+                        'of the main profile; anything else may differ.'
+                    ),
+                    'help_variants.webp',
                 ),
                 _(
-                    'Box slots get the main profile; pick the variant for the project filament by hand. A filament may '
-                    'have any number of variants.'
+                    'Box slots get the main profile; the window of the sync lists its variants too, and a variant '
+                    'already in the project stays. A filament may have any number of variants.'
+                ),
+                _(
+                    'Orange again — the main profile is deleted or a new copy came: mark the main one again. To make '
+                    'a variant a filament of its own, choose "new own code" for it.'
                 ),
             ],
+            'help-variants',
         ),
         (
             _('Good to know'),
@@ -400,59 +413,83 @@ class Window:
         return (cls.show(cls.page(title, body, ok, cancel), 820, height) or {}).get('ok')
 
     @classmethod
-    def plan(cls, rows, note, changes):
-        """The plan of Box filaments -> project: rows of (filament ← slot, colour, printer, now, will be, how, no
-        profile — red), one per project filament in order; changes — numbers of the filaments that change, each with a tick, on.
+    def plan(cls, rows, note):
+        """The plan of Box filaments -> project: rows of (filament ← slot, colour, printer, profile, how, no profile —
+        red, choices, now, recommended), one per project filament in order. choices — the profiles of the list under
+        "Profile", the one of the project first (fewer than two: no list, the profile as text); now — the profile in
+        the project; recommended — the profile of the slot.
 
-        The numbers still ticked when Apply was pressed, or None when cancelled."""
+        {number: profile chosen in its list} when Apply was pressed, or None when cancelled."""
+        texts = {'kept': _('left as in the project'), 'hand': _('picked by hand')}
+
+        def label(r, n):
+            if n == r[7] and n == r[8]:
+                return _('%s — now, recommended') % n
+            if n == r[7]:
+                return _('%s — now') % n
+            return _('%s — recommended') % n if n == r[8] else n
+
+        def profile(i, r):
+            if len(r[6]) < 2:
+                return html.escape(label(r, r[6][0]) if r[6] else str(r[3]))
+            return '<select data-pick="%d" data-rec="%s" data-now="%s" data-how="%s">%s</select>' % (
+                i + 1,
+                html.escape(r[8]),
+                html.escape(r[7]),
+                html.escape(r[4]),
+                ''.join(
+                    '<option value="%s"%s>%s</option>'
+                    % (html.escape(n), ' selected' if n == r[3] else '', html.escape(label(r, n)))
+                    for n in r[6]
+                ),
+            )
+
         trs = ''.join(
-            '<tr%s><td>%s</td><td>%s</td><td><span class="swatch" style="background:%s"></span></td><td>%s</td>'
-            '<td>%s</td><td>%s</td><td>%s</td></tr>'
+            '<tr%s><td>%s</td><td><span class="swatch" style="background:%s"></span></td><td>%s</td><td>%s</td>'
+            '<td class="how">%s</td></tr>'
             % (
-                ' class="bad"' if r[6] else '',
-                # ticked unless the row has no profile (red): that one cannot be ticked
-                '<input type="checkbox" disabled>' if r[6] else '<input type="checkbox" data-n="%d" checked>' % (i + 1),
-                *(html.escape(str(x)) for x in r[:6]),
+                ' class="bad"' if r[5] else '',
+                *(html.escape(str(x)) for x in r[:3]),
+                profile(i, r),
+                html.escape(str(r[4])),
             )
             for i, r in enumerate(rows)
         )
-        head = '<th><input type="checkbox" id="all" checked></th>' + ''.join(
-            '<th>%s</th>' % html.escape(h)
-            for h in (
-                _('Filament ← slot'),
-                '',
-                _('On the printer'),
-                _('Now in project'),
-                _('Will be'),
-                _('Found by'),
-            )
-        )
-        # the tick in the head: all rows on or off; it shows "partly" when only some are ticked
+        heads = (_('Filament ← slot'), _('On the printer'), _('Profile'), _('Found by'))
+        head = ''.join('<th>%s</th>' % html.escape(h) for h in heads[:1] + ('',) + heads[1:])
+        # "Found by" follows the choice: the recommended profile keeps the reason of the match
         script = """<script>
-var all = document.getElementById('all'), rows = Array.from(document.querySelectorAll('[data-n]'));
-function mark() {
-  var on = rows.filter(function (b) { return b.checked; }).length;
-  all.checked = rows.length > 0 && on === rows.length;
-  all.indeterminate = on > 0 && on < rows.length;
-  all.disabled = !rows.length;
+var T = %s;
+function how(s) {
+  s.closest('tr').querySelector('.how').textContent = s.value === s.dataset.rec ? s.dataset.how :
+    s.value === s.dataset.now ? T.kept : T.hand;
 }
-all.onchange = function () { rows.forEach(function (b) { b.checked = all.checked; }); mark(); };
-rows.forEach(function (b) { b.onchange = mark; });
-mark();
-</script>"""
+document.querySelectorAll('[data-pick]').forEach(function (s) { s.onchange = function () { how(s); }; how(s); });
+</script>""" % json.dumps(texts, ensure_ascii=False).replace('</', '<\\/')
         body = '<table class="plan"><tr>%s</tr>%s</table>%s%s' % (head, trs, para(note), script)
         ok_js = (
-            'orca.submit({ok: true, chosen: Array.from(document.querySelectorAll("[data-n]:checked"), '
-            'function (i) { return Number(i.dataset.n); })})'
+            'var p = {}; document.querySelectorAll("[data-pick]").forEach(function (s) { p[s.dataset.pick] = s.value; }); '
+            'orca.submit({ok: true, picks: p})'
         )
-        if changes:
+        if any(len(r[6]) > 1 for r in rows):
             page = cls.page(_('Box filaments → Prepare'), body, _('Apply'), ok_js=ok_js)
-        else:  # nothing to change: the window only shows why
+        else:  # nothing to choose: the window only shows why
             page = cls.page(_('Box filaments → Prepare'), body, _('Close'), cancel=False)
         # the size by the text, measured on the window in Orca: about 7 px a character of the widest cell of each
-        # column; the note under the table wraps at about 100 characters a line
-        heads = (_('Filament ← slot'), _('On the printer'), _('Now in project'), _('Will be'), _('Found by'))
-        chars = sum(max([len(h)] + [len(str(r[k])) for r in rows]) for h, k in zip(heads, (0, 2, 3, 4, 5), strict=True))
+        # column, a list a few more for its arrow; a row 36 px, with a list 44; the note under the table wraps at about
+        # 100 characters a line
+        cells = [
+            (str(r[0]), str(r[2]), max([str(r[3])] + [label(r, n) + '    ' for n in r[6]], key=len), str(r[4]))
+            for r in rows
+        ]
+        chars = sum(max([len(h)] + [len(c[k]) for c in cells]) for k, h in enumerate(heads))
         lines = -(-len(note) // 100)
-        data = cls.show(page, min(1500, 260 + 7 * chars), 210 + 36 * len(rows) + 21 * lines) or {}
-        return data.get('chosen', []) if data.get('ok') else None
+        data = (
+            cls.show(
+                page, min(1500, 260 + 7 * chars), 210 + sum(44 if len(r[6]) > 1 else 36 for r in rows) + 21 * lines
+            )
+            or {}
+        )
+        if not data.get('ok'):
+            return None
+        return {int(n): name for n, name in (data.get('picks') or {}).items()}

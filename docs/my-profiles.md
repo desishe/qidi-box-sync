@@ -50,14 +50,21 @@ changes" about the previous one: press **Save** every time. At the end filament 
 ## Variants: a second profile of the same filament
 
 A variant is one more profile of a filament you already have, with settings of its own: a stronger fan for small
-parts, other speeds. On the printer it is the same filament: it gets no record and no code of its own.
+parts, other speeds. For the printer it is the same filament: it gets no record and no code of its own.
 
 1. Save a copy of the main profile in Orca under a new name: the same before " @", your own ending after it, for
    example "U3PRINT ABS GeF @Qidi Q2 0.4 nozzle small".
-2. In "My profiles" choose "QFD03 — variant of U3PRINT ABS GeF" for the copy (the code of the main profile) and press
-   "Write codes". The notes get two lines: `box_code: QFD03` and `box_variant: yes`.
-3. Code, vendor, type and first layer temperature stay those of the main profile; anything else may differ.
+2. In "My profiles" both rows turn orange: two profiles have one code. Mark the main profile under "Main" and press
+   "Write codes".
+3. The copy moves under the main profile, indented, its "Code" is "QFD03 — variant of U3PRINT ABS GeF". The
+   notes of the copy get two lines: `box_code: QFD03` and `box_variant: yes`.
 
-- Box slots get the main profile; pick the variant for the project filament by hand.
+   ![The main profile and a variant in My profiles](../src/qidi_box_sync/data/help_variants.webp)
+
+- Code, vendor, type and first layer temperature of a variant are those of the main profile; anything else may differ.
+- Box slots get the main profile; the window of the sync lists its variants too, and a variant already in the project
+  stays.
 - A filament may have any number of variants.
-- While a variant has no main profile, the filament list is not sent to the printer: the tab says why.
+- Orange again — the main profile was deleted or a new copy came: mark the main one again. Until then the slot with
+  this code gets no profile.
+- To make a variant a filament of its own, choose "new own code" for it.

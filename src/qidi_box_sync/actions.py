@@ -13,7 +13,7 @@ import orca
 from .filament_base import RAPIDO, FactorySelection, FilamentBase, vendor_of
 from .i18n import _
 from .matching import ProfileMatcher
-from .notes import OUR_LETTER, escape, norm_colour, with_code, with_variant
+from .notes import OUR_LETTER, base_name_of, escape, norm_colour, with_code, with_variant
 from .orca_app import OrcaApp
 from .paths import Paths, read_json
 from .printer import FIRMWARE, FLUIDD_LINK, LINK, LINK_CFG, LINK_CFG_DIR, link_cfg_text
@@ -66,6 +66,7 @@ class SlotSync:
             return Result(_('The project does not look like a filament sync result, left alone.'), 'quiet')
 
         rows, plan, matched = [], [], []
+        turned_off = False  # a slot without a profile for want of one turned on, not for one code in several profiles
         used = set()  # slots already given to a filament of the project
         for i, now in enumerate(current):
             # slots of the same colour and type cannot be told apart: Orca's sync puts the slots into the project in
@@ -76,6 +77,17 @@ class SlotSync:
                 s = found[0]
                 used.add(s['label'])
                 target, how = matcher.find(s)
+                turned_off |= target is None and not any(p.code == s['code'] for p in matcher.profiles)
+                # the list in the window: the profile of the project first, then the profile of the slot and its
+                # variants; a variant already in the project (put there by hand) stays chosen
+                variants = [
+                    p.name
+                    for p in matcher.profiles
+                    if target and p.is_variant and p.code == s['code'] and p.base == base_name_of(target)
+                ]
+                related = [target] + variants if target else []
+                options = [now] + [n for n in related if n != now] if target else []
+                pick = now if now in related else target
                 if len({x['code'] for x in found}) > 1:
                     how += ' · ' + _('the slot by order among %s') % ', '.join(x['label'] for x in found)
                 rows.append(
@@ -83,15 +95,19 @@ class SlotSync:
                         '%d ← %s  %s' % (i + 1, s['label'], s['code']),
                         '#' + s['color'].lstrip('#')[:6],
                         '%s %s' % (s['vendor'], s['name']),
-                        now,
-                        _('— already there') if target and target == now else target or _('— not changed'),
+                        pick or now,
                         how,
                         target is None,  # no profile for the slot: red in the window
+                        options,
+                        now,
+                        target,
                     )
                 )
                 if target:
-                    matched.append((i + 1, target, s))
+                    matched.append((i + 1, pick, s))
+                target = pick
             else:
+                turned_off = True
                 how = _('slot not found')
                 rows.append(
                     (
@@ -99,35 +115,41 @@ class SlotSync:
                         '#' + (colours[i] if i < len(colours) else ''),
                         '',
                         now,
-                        _('— not changed'),
                         how,
                         True,
+                        [],
+                        now,
+                        None,
                     )
                 )
             if target and target != now:
                 plan.append((i + 1, target))
-        bad = any(r[6] for r in rows)
-        if not plan and not bad:
+        bad = any(r[5] for r in rows)
+        # a list with a choice: the button shows it even when nothing changes
+        choices = any(len(r[6]) > 1 for r in rows)
+        if not plan and not bad and (auto or not choices):
             return Result(_('Nothing to change.'), 'quiet' if auto else 'info')
         # the window shows a slot without a profile even when nothing changes: the person has to fix it
         note = (
-            _('Profiles to change: %d; untick those to leave as they are. Colours stay as they are.') % len(plan)
-            if plan
+            _('Choose a profile for each filament: the one marked "now" leaves it as it is. Colours stay as they are.')
+            if choices
             else _('Nothing to change.')
         )
         if bad:
             note += ' ' + _('Red: no profile for the slot, the reason is under "Found by".')
+        if turned_off:
             note += ' ' + _(
                 'A profile not turned on in Orca: turn it on with "Add/Remove filament" in the filament list.'
             )
-        chosen = Window.plan(rows, note, {number for number, _target in plan})
-        if chosen is None or not plan:
-            return Result(_('Cancelled.') if plan else _('Nothing to change.'), 'quiet')
-        # only the ticked filaments change
-        plan = [(number, name) for number, name in plan if number in chosen]
-        matched = [m for m in matched if m[0] in chosen]
+        picks = Window.plan(rows, note)
+        if picks is None or not choices:
+            return Result(_('Cancelled.') if choices else _('Nothing to change.'), 'quiet')
+        # the profiles chosen in the window, those that differ from the project
+        plan = [(n, name) for n, name in sorted(picks.items()) if name and name != current[n - 1]]
+        picked = dict(plan)
+        matched = [(n, picked[n], s) for n, _target, s in matched if n in picked]
         if not plan:
-            return Result(_('Nothing ticked, nothing changed.'), 'info')
+            return Result(_('Nothing to change.'), 'info')
         if use_slot_link:
             return cls.slot_link(matched)
 
@@ -501,66 +523,92 @@ class CodeEditor:
         # codes of the main user profiles, of any printer: a code in use is not offered again. A variant (box_variant)
         # takes the code of a main profile of the same name before " @" and holds none of its own.
         self.in_use = {}
-        mains = {}  # name before " @" -> {code: [main profiles]}
+        bases = {}  # code -> names before " @" of the main profiles with it
         for p in OrcaApp.profiles():
             if p.is_user and not p.is_variant:
                 for c in p.code_lines:
                     if c:
                         self.in_use.setdefault(c, p.name)
-                        mains.setdefault(p.base, {}).setdefault(c, []).append(p.name)
+                        bases.setdefault(c, set()).add(p.base)
         self.now = {p.name: (p.code_lines or [None])[0] for p in self.users}
         self.variant_now = {p.name: p.is_variant for p in self.users}
         self.texts = {p.name: p.notes for p in self.users}
+        # profiles of the table with one name before " @" and one code: one main profile (the radio), the rest variants
+        groups = {}
+        for p in self.users:
+            if self.now[p.name]:
+                groups.setdefault((p.base, self.now[p.name]), []).append(p)
         self.rows = []
         for p in self.users:
             cur, ftype = self.now[p.name], p.value('filament_type')
-            # a profile is a variant of the other main profiles of its name, never of itself alone
-            variant_codes = sorted(c for c, ns in mains.get(p.base, {}).items() if [n for n in ns if n != p.name])
-            if p.is_variant and cur and cur not in variant_codes:
-                variant_codes.append(cur)  # its main is gone: the choice stays visible, the upload says why
-            variants = [('variant:' + c, _('%s — variant of %s') % (c, p.base)) for c in variant_codes]
             options = [('-', _('— not for the Box'))]
-            if p.is_variant and cur:
-                options += variants
+            if cur:
+                # a new code is not in the registry until the upload: then the name of the profile itself
+                options.append((cur, '%s %s' % (cur, names.get(cur) or p.base)))
+            options.append(('new', _('new own code')))
+            options += [
+                (c, _('%s — registry, %s') % (c, k))
+                for k, c in sorted((k, v['filament_id']) for k, v in self.registry.items())
+                if c not in self.in_use
+            ]
+            options += [
+                (v['filament_id'], _('%s — variant of %s') % (v['filament_id'], k))
+                for k, v in factory.items()
+                if v['type'] == ftype and v['filament_id'] != cur
+            ]
+            group = groups.get((p.base, cur), [])
+            mains = [x for x in group if not x.is_variant]
+            grouped = len(group) > 1 or p.is_variant and bool(cur)
+            if not grouped or len(mains) == 1:
+                pick = ''
+            elif mains:
+                pick = _('Code %s is in several profiles of %s: choose the main one, the others become its variants.')
             else:
-                if cur:
-                    # a new code is not in the registry until the upload: then the name of the profile itself
-                    options.append((cur, '%s %s' % (cur, names.get(cur) or p.base)))
-                options.append(('new', _('new own code')))
-                options += variants
-                options += [
-                    (c, _('%s — registry, %s') % (c, k))
-                    for k, c in sorted((k, v['filament_id']) for k, v in self.registry.items())
-                    if c not in self.in_use
-                ]
-                options += [
-                    (v['filament_id'], _('%s — variant of %s') % (v['filament_id'], k))
-                    for k, v in factory.items()
-                    if v['type'] == ftype and v['filament_id'] != cur
-                ]
-            if cur is None:
-                chosen = '-'
-            elif p.is_variant and cur:
-                chosen = 'variant:' + cur
-            else:
-                chosen = 'new' if cur == '' else cur
-            self.rows.append((p.name, ftype, options, chosen, p.name_problem()))
+                pick = _('%s has only variants with code %s: choose the main one.')
+            # the same code in main profiles of other filaments: the slot cannot tell them apart
+            others = sorted(bases.get(cur, set()) - {p.base}) if cur else []
+            self.rows.append(
+                {
+                    'name': p.name,
+                    'type': ftype,
+                    'options': options,
+                    'chosen': '-' if cur is None else 'new' if cur == '' else cur,
+                    'problem': p.name_problem(),
+                    'group': '%s @%s' % (cur, p.base) if grouped else '',
+                    'main': grouped and len(mains) == 1 and not p.is_variant,
+                    'variant': p.is_variant,
+                    'pick': pick % ((cur, p.base) if mains else (p.base, cur)) if pick else '',
+                    'clash': _('Code %s is also in %s: give one of the filaments a new code.')
+                    % (cur, ', '.join(others))
+                    if others
+                    else '',
+                }
+            )
 
     def write(self, choices):
-        """Writes {profile name: chosen value} into the notes. Result."""
+        """Writes {profile name: chosen value} into the notes. Result.
+
+        A value is a code, 'new', '-' or 'variant:<main profile>': the code chosen for that main profile; 'variant:'
+        alone keeps a variant without a main profile as it is."""
+        choices = choices or {}
         used = set(self.in_use) | {v['filament_id'] for v in self.registry.values()}
         next_num = max([int(c[3:]) for c in used if re.fullmatch(r'QF%s\d\d' % OUR_LETTER, c)], default=0) + 1
-        want = {}
-        for p in self.users:
+        want, codes = {}, {}
+        # main profiles first: their variants take the code chosen for them
+        for p in sorted(self.users, key=lambda p: choices.get(p.name, '-').startswith('variant:')):
             if p.name_problem():
                 continue  # a misnamed profile keeps its code until the name is fixed
-            v = (choices or {}).get(p.name, '-')
-            variant = v.startswith('variant:')
-            code = None if v == '-' else v[len('variant:') :] if variant else v
-            if code == 'new':
-                code = 'QF%s%02d' % (OUR_LETTER, next_num)
-                next_num += 1
-            variant = variant and code is not None
+            v = choices.get(p.name, '-')
+            if v.startswith('variant:'):
+                main = v[len('variant:') :]
+                code = codes.get(main, self.now.get(main)) if main else self.now[p.name]
+                variant = code is not None
+            else:
+                code, variant = None if v == '-' else v, False
+                if code == 'new':
+                    code = 'QF%s%02d' % (OUR_LETTER, next_num)
+                    next_num += 1
+            codes[p.name] = code
             if (code, variant) != (self.now[p.name], self.variant_now[p.name]):
                 want[p.name] = (code, variant)
         if not want:

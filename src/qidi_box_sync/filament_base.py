@@ -160,8 +160,8 @@ class FilamentBase:
                     _(
                         '%s: the profiles of this filament for different printers differ in the code, vendor, type or '
                         'first layer temperature. Make them the same: the printer list has one record for the filament. '
-                        'A second profile with settings of its own (fan, speeds) is a variant: choose "variant of %s" '
-                        'for it in My profiles.'
+                        'A second profile with settings of its own (fan, speeds) is a variant: in My profiles choose '
+                        'the main profile of %s, the others become its variants.'
                     )
                     % (p.base, p.base)
                 )
@@ -204,7 +204,8 @@ class FilamentBase:
                 raise ValueError(
                     _(
                         '%s: the notes say box_variant, but no main profile is named "%s" before " @". A variant keeps '
-                        'the name of its main profile before " @" and gets its own ending after it.'
+                        'the name of its main profile before " @" and gets its own ending after it. In My profiles '
+                        'choose the main one.'
                     )
                     % (p.name, p.base)
                 )
@@ -212,7 +213,8 @@ class FilamentBase:
                 raise ValueError(
                     _(
                         '%s: a variant must have the code, vendor, type and first layer temperature of its main '
-                        'profile "%s". Choose "variant of %s" for it again in My profiles, or make the settings the same.'
+                        'profile "%s". Choose the main profile of %s again in My profiles, or make the settings the '
+                        'same.'
                     )
                     % (p.name, p.base, p.base)
                 )

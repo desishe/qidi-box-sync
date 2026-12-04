@@ -163,17 +163,17 @@ msgstr "%s: в заметках профиля несколько строк box
 msgid "%s: \"%s\" in the notes is not a Box code (QFD01 and the like). Choose the code again in My profiles."
 msgstr "%s: «%s» в заметках — не код Box (QFD01 и подобные). Выберите код заново в «Моих профилях»."
 
-msgid "%s: the profiles of this filament for different printers differ in the code, vendor, type or first layer temperature. Make them the same: the printer list has one record for the filament. A second profile with settings of its own (fan, speeds) is a variant: choose \"variant of %s\" for it in My profiles."
-msgstr "%s: профили этого пластика для разных принтеров расходятся в коде, производителе, типе или температуре первого слоя. Сделайте их одинаковыми: в списке принтера у пластика одна запись. Второй профиль со своими настройками (обдув, скорости) — вариант: выберите для него «вариант %s» в «Моих профилях»."
+msgid "%s: the profiles of this filament for different printers differ in the code, vendor, type or first layer temperature. Make them the same: the printer list has one record for the filament. A second profile with settings of its own (fan, speeds) is a variant: in My profiles choose the main profile of %s, the others become its variants."
+msgstr "%s: профили этого пластика для разных принтеров расходятся в коде, производителе, типе или температуре первого слоя. Сделайте их одинаковыми: в списке принтера у пластика одна запись. Второй профиль со своими настройками (обдув, скорости) — вариант: в «Моих профилях» отметьте основной профиль %s, остальные станут его вариантами."
 
-msgid "%s: the notes say box_variant, but no main profile is named \"%s\" before \" @\". A variant keeps the name of its main profile before \" @\" and gets its own ending after it."
-msgstr "%s: в заметках box_variant, но основного профиля с именем «%s» до « @» нет. Вариант сохраняет имя основного профиля до « @», а своё окончание пишется после него."
+msgid "%s: the notes say box_variant, but no main profile is named \"%s\" before \" @\". A variant keeps the name of its main profile before \" @\" and gets its own ending after it. In My profiles choose the main one."
+msgstr "%s: в заметках box_variant, но основного профиля с именем «%s» до « @» нет. Вариант сохраняет имя основного профиля до « @», а своё окончание пишется после него. Отметьте основной в «Моих профилях»."
 
-msgid "%s: a variant must have the code, vendor, type and first layer temperature of its main profile \"%s\". Choose \"variant of %s\" for it again in My profiles, or make the settings the same."
-msgstr "%s: у варианта код, производитель, тип и температура первого слоя должны быть как у основного профиля «%s». Выберите для него «вариант %s» заново в «Моих профилях» или сделайте настройки одинаковыми."
+msgid "%s: a variant must have the code, vendor, type and first layer temperature of its main profile \"%s\". Choose the main profile of %s again in My profiles, or make the settings the same."
+msgstr "%s: у варианта код, производитель, тип и температура первого слоя должны быть как у основного профиля «%s». Отметьте основной профиль %s заново в «Моих профилях» или сделайте настройки одинаковыми."
 
-msgid "only variants have this code, no main profile: %s"
-msgstr "этот код только у вариантов, основного профиля нет: %s"
+msgid "only variants have this code, no main profile: %s. Choose the main one in My profiles"
+msgstr "с этим кодом только варианты, основного профиля нет: %s. Отметьте основной в «Моих профилях»"
 
 msgid "%s, variant"
 msgstr "%s, вариант"
@@ -737,8 +737,8 @@ msgstr "В Orca добавлен и подключён ваш Q2, на «Под�
 msgid "On Prepare, in the Filament block, press the filament sync button."
 msgstr "На «Подготовке» в блоке «Материал» нажмите кнопку синхронизации материалов."
 
-msgid "The plugin picks your profiles by the code of each slot and shows a window with the changes: untick those to leave as they are and press \"Apply\". Red rows have no profile, the reason is under \"Found by\". The plugin does not set colours: Orca's sync does."
-msgstr "Плагин подберёт ваши профили по коду каждого слота и покажет окно с заменами: снимите галочки у тех, что оставить как есть, и нажмите «Применить». Красные строки — без профиля, причина в столбце «Как найден». Цвета плагин не выставляет: их ставит синхронизация Orca."
+msgid "The plugin picks your profiles by the code of each slot and shows a window with a profile for each filament: the recommended one is chosen, the one marked \"now\" leaves the filament as it is. Press \"Apply\". Red rows have no profile, the reason is under \"Found by\". The plugin does not set colours: Orca's sync does."
+msgstr "Плагин подберёт ваши профили по коду каждого слота и покажет окно с профилем для каждого пластика: выбран рекомендуемый, пункт с пометкой «сейчас» оставляет пластик как есть. Нажмите «Применить». Красные строки — без профиля, причина в столбце «Как найден». Цвета плагин не выставляет: их ставит синхронизация Orca."
 
 msgid "If the window did not show, press \"Put into the project\" in \"Box slots\"."
 msgstr "Если окно не появилось, нажмите «Поставить в проект» в разделе «Слоты Box»."
@@ -764,8 +764,51 @@ msgstr "Вариант — ещё один профиль уже заведён�
 msgid "Save a copy of the main profile in Orca under a new name: the same before \" @\", your own ending after it, for example \"U3PRINT ABS GeF @Qidi Q2 0.4 nozzle small\"."
 msgstr "Сохраните в Orca копию основного профиля под новым именем: до « @» то же, после — своё окончание, например «U3PRINT ABS GeF @Qidi Q2 0.4 nozzle small»."
 
-msgid "In \"My profiles\" choose \"variant of\" the main profile for the copy and press \"Write codes\". Code, vendor, type and first layer temperature stay those of the main profile; anything else may differ."
-msgstr "В «Моих профилях» выберите для копии «вариант» основного профиля и нажмите «Записать коды». Код, производитель, тип и температура первого слоя остаются как у основного профиля, остальное может отличаться."
+msgid "In \"My profiles\" the copy and the main profile are orange, one code for two profiles. Mark the main one under \"Main\" and press \"Write codes\": the copy moves under it as its variant, with the code of the main profile. Code, vendor, type and first layer temperature stay those of the main profile; anything else may differ."
+msgstr "В «Моих профилях» копия и основной профиль оранжевые: один код на два профиля. Отметьте основной в колонке «Основной» и нажмите «Записать коды»: копия встанет под ним как его вариант, с кодом основного профиля. Код, производитель, тип и температура первого слоя остаются как у основного профиля, остальное может отличаться."
 
-msgid "Box slots get the main profile; pick the variant for the project filament by hand. A filament may have any number of variants."
-msgstr "Слотам Box ставится основной профиль, вариант выбирайте для пластика проекта руками. Вариантов у пластика может быть сколько угодно."
+msgid "Box slots get the main profile; the window of the sync lists its variants too, and a variant already in the project stays. A filament may have any number of variants."
+msgstr "Слотам Box ставится основной профиль, в окне подстановки в списке есть и его варианты, а вариант, который уже стоит в проекте, остаётся. Вариантов у пластика может быть сколько угодно."
+
+msgid "code %s is in several profiles: %s. Choose the main one in My profiles, the others become its variants"
+msgstr "код %s стоит в нескольких профилях: %s. Отметьте основной в «Моих профилях», остальные станут его вариантами"
+
+msgid "Orange again — the main profile is deleted or a new copy came: mark the main one again. To make a variant a filament of its own, choose \"new own code\" for it."
+msgstr "Снова оранжевые — значит, основной профиль удалили или появилась новая копия: отметьте основной заново. Чтобы вариант стал отдельным пластиком, выберите для него «новый свой код»."
+
+msgid "%s has only variants with code %s: choose the main one."
+msgstr "У %s только варианты с кодом %s: отметьте основной."
+
+msgid "Code %s is in several profiles of %s: choose the main one, the others become its variants."
+msgstr "Код %s стоит у нескольких профилей %s: отметьте основной, остальные станут его вариантами."
+
+msgid "Code %s is also in %s: give one of the filaments a new code."
+msgstr "Код %s стоит и у %s: дайте одному из пластиков новый код."
+
+msgid "code %s is in profiles of different filaments: %s. Give one of them a new code in My profiles"
+msgstr "код %s стоит у разных пластиков: %s. Дайте одному из них новый код в «Моих профилях»"
+
+msgid "Main"
+msgstr "Основной"
+
+
+msgid "Not written yet: press \"Write codes\"."
+msgstr "Не записано — нажмите «Записать коды»."
+
+msgid "%s — recommended"
+msgstr "%s — рекомендуется"
+
+msgid "left as in the project"
+msgstr "оставлен как в проекте"
+
+msgid "picked by hand"
+msgstr "выбран вручную"
+
+msgid "%s — now"
+msgstr "%s — сейчас"
+
+msgid "%s — now, recommended"
+msgstr "%s — сейчас, рекомендуется"
+
+msgid "Choose a profile for each filament: the one marked \"now\" leaves it as it is. Colours stay as they are."
+msgstr "Выберите профиль для каждого пластика: пункт с пометкой «сейчас» оставляет его как есть. Цвета остаются как есть."

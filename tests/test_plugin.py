@@ -17,7 +17,7 @@ import fake_orca
 fake_orca.install()
 
 import build
-from qidi_box_sync.actions import BaseUpload, CodeEditor
+from qidi_box_sync.actions import BaseUpload, CodeEditor, SlotSync
 from qidi_box_sync.filament_base import FactorySelection, FilamentBase
 from qidi_box_sync.fluidd import ANCHOR, FluiddFix, copy_cfg_text, script_line
 from qidi_box_sync.matching import ProfileMatcher
@@ -378,11 +378,11 @@ class VariantTest(unittest.TestCase):
             with self.assertRaises(ValueError, msg=why) as caught:
                 FilamentBase.build(self.profiles + [variant], factory_text, registry, keys)
             self.assertIn(why, str(caught.exception))
-        # the same name before " @" without the mark: two main profiles that differ, the hint says "variant of"
+        # the same name before " @" without the mark: two main profiles that differ, the hint says choose the main
         unmarked = variant_of(self.abs, 'small', 'box_code: QFD03', nozzle_temperature_initial_layer=['250'])
         with self.assertRaises(ValueError) as caught:
             FilamentBase.build(self.profiles + [unmarked], factory_text, registry, keys)
-        self.assertIn('choose "variant of U3PRINT ABS GeF"', str(caught.exception))
+        self.assertIn('choose the main profile of U3PRINT ABS GeF', str(caught.exception))
 
     def test_slot_gets_the_main_profile(self):
         small = variant_of(self.abs, 'small')
@@ -398,10 +398,52 @@ class VariantTest(unittest.TestCase):
         codes = {'QFA00': {'profile': 'QIDI PLA Basic'}}
         self.assertEqual(ProfileMatcher([qidi, mine], codes).find({'code': 'QFA00', 'type': 'PLA'})[0], qidi.name)
 
-    def test_my_profiles_offer_the_variant(self):
-        """My profiles: the copy gets "variant of" and no new code; the choice writes both lines."""
-        small = variant_of(self.abs, 'small', self.abs.notes)  # a fresh copy: the main's code, no mark yet
-        profiles = self.profiles + [small]
+    def test_sync_offers_the_variants(self):
+        """One list a filament: the profile of the project first, then the slot's profile and its variants; a variant
+        put into the project by hand stays chosen, the choice in the window goes into the project."""
+        small = variant_of(self.abs, 'small')
+        slot = {
+            'present': True,
+            'code': 'QFD03',
+            'type': 'ABS',
+            'color': '#FF88FF',
+            'label': '1D',
+            'vendor': 'U3PRINT',
+            'name': 'ABS GeF',
+        }
+        printer = type('FakePrinter', (), {'problem': lambda self: None, 'slots': lambda self: [slot]})()
+        now, plans, picks, put = [], [], {}, []
+        for owner, name, value in (
+            (OrcaApp, 'not_q2', lambda: None),
+            (OrcaApp, 'printer', lambda: printer),
+            (OrcaApp, 'project_filaments', lambda: list(now)),
+            (OrcaApp, 'project_values', lambda key: ['#FF88FF'] if key == 'filament_colour' else ['ABS']),
+            (OrcaApp, 'set_filament', lambda number, name: put.append((number, name))),
+            (ProfileMatcher, 'for_printer', lambda: ProfileMatcher(self.profiles + [small], {})),
+            (Window, 'plan', lambda rows, note: plans.append(rows) or dict(picks)),
+        ):
+            self.addCleanup(setattr, owner, name, getattr(owner, name))
+            setattr(owner, name, staticmethod(value))
+        now[:] = [small.name]
+        self.assertEqual(SlotSync.run(auto=True).text, 'Nothing to change.')  # the auto-run keeps it, no window
+        self.assertEqual(plans, [])
+        picks[1] = small.name
+        self.assertEqual(SlotSync.run().text, 'Nothing to change.')
+        row = plans[0][0]
+        self.assertEqual((row[3], row[6], row[8]), (small.name, [small.name, self.abs.name], self.abs.name))
+        picks[1] = self.abs.name
+        SlotSync.run()
+        self.assertEqual(put, [(1, self.abs.name)])
+        now[:] = ['Generic ABS @Qidi Q2 0.4 nozzle']
+        picks[1] = small.name
+        SlotSync.run()
+        row = plans[-1][0]
+        self.assertEqual(row[3], self.abs.name)  # the recommended one chosen
+        self.assertEqual(row[6], ['Generic ABS @Qidi Q2 0.4 nozzle', self.abs.name, small.name])
+        self.assertEqual(put[-1], (1, small.name))
+
+    def editor_with(self, profiles):
+        """CodeEditor over these profiles; the notes it would write go to the returned dict."""
         written = {}
         for name, value in (
             ('profiles', lambda: profiles),
@@ -415,27 +457,54 @@ class VariantTest(unittest.TestCase):
             setattr(OrcaApp, name, staticmethod(value))
         self.addCleanup(setattr, Window, 'confirm', Window.confirm)
         Window.confirm = staticmethod(lambda *a, **k: True)
+        return written
 
-        editor = CodeEditor()
-        rows = {name: (options, chosen) for name, _t, options, chosen, _p in editor.rows}
-        self.assertIn(('variant:QFD03', 'QFD03 — variant of U3PRINT ABS GeF'), rows[small.name][0])
-        self.assertEqual(rows[self.abs.name][1], 'QFD03')
-        self.assertIn('variant:QFD03', [o[0] for o in rows[self.abs.name][0]])  # two unmarked: either may be
-        choices = {name: chosen for name, (_o, chosen) in rows.items()}
-        choices[small.name] = 'variant:QFD03'
-        editor.write(choices)
+    def test_my_profiles_choose_the_main(self):
+        """My profiles: two profiles of one name and code are one group, orange until the main one is chosen; the
+        others then write box_variant and follow the code of the main one."""
+        small = variant_of(self.abs, 'small', self.abs.notes)  # a fresh copy: the main's code, no mark yet
+        written = self.editor_with(self.profiles + [small])
+        rows = {r['name']: r for r in CodeEditor().rows}
+        self.assertEqual(rows[small.name]['group'], rows[self.abs.name]['group'])
+        self.assertFalse(rows[small.name]['main'] or rows[self.abs.name]['main'])
+        self.assertIn('choose the main one', rows[small.name]['pick'])
+        self.assertNotIn('variant:QFD03', [o[0] for o in rows[small.name]['options']])
+        # the page sends a variant as "variant:<its main profile>"
+        choices = {n: r['chosen'] for n, r in rows.items()}
+        choices[small.name] = 'variant:' + self.abs.name
+        CodeEditor().write(choices)
         self.assertEqual(written, {small.name: with_variant(self.abs.notes, True)})
 
         small.preset.config['filament_notes'] = [with_variant(self.abs.notes, True)]
         editor = CodeEditor()
-        options, chosen = {n: (o, c) for n, _t, o, c, _p in editor.rows}[small.name]
-        self.assertEqual(chosen, 'variant:QFD03')
-        self.assertNotIn('new', [o[0] for o in options])
+        rows = {r['name']: r for r in editor.rows}
+        self.assertTrue(rows[self.abs.name]['main'])
+        self.assertFalse(rows[small.name]['main'])
+        self.assertEqual(rows[small.name]['pick'], '')
         self.assertNotIn(small.name, editor.in_use.values())  # the code stays the main's
-        main_options = {n: o for n, _t, o, _c, _p in editor.rows}[self.abs.name]
-        self.assertNotIn('variant:QFD03', [o[0] for o in main_options])  # the main alone: no variant of itself
-        choices = {n: c for n, _t, _o, c, _p in editor.rows}
         self.assertEqual(editor.write(choices).text, 'No codes changed.')
+        # a new code for the main one: its variant follows
+        written.clear()
+        editor.write(dict(choices, **{self.abs.name: 'new'}))
+        code = CODE_LINE_RE.search(written[self.abs.name]).group(1)
+        self.assertEqual(written[small.name], with_variant(with_code(self.abs.notes, code), True))
+
+    def test_variants_without_the_main(self):
+        """The main profile deleted: the variant is orange with the hint and stays a variant until one is chosen."""
+        small = variant_of(self.abs, 'small')
+        profiles = [p for p in self.profiles if p is not self.abs] + [small]
+        written = self.editor_with(profiles)
+        editor = CodeEditor()
+        row = next(r for r in editor.rows if r['name'] == small.name)
+        self.assertTrue(row['group'])
+        self.assertFalse(row['main'])
+        self.assertIn('only variants', row['pick'])
+        choices = {r['name']: r['chosen'] for r in editor.rows}
+        choices[small.name] = 'variant:'  # left as it is on the page
+        self.assertEqual(editor.write(choices).text, 'No codes changed.')
+        choices[small.name] = row['chosen']  # chosen as the main one
+        editor.write(choices)
+        self.assertEqual(written, {small.name: self.abs.notes})
 
 
 FACTORY_INDEX = os.path.join(HERE, 'data', 'fluidd', 'index.factory.html')  # ~/fluidd/index.html of 01.01.03.04

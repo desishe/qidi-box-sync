@@ -28,15 +28,24 @@ class ProfileMatcher:
     def find(self, slot):
         """(profile name, how it was found) or (None, why not)."""
         with_code = [p for p in self.profiles if p.code == slot['code']]
-        by_code = [p.name for p in with_code if not p.is_variant]
+        mains = [p for p in with_code if not p.is_variant]
+        by_code = [p.name for p in mains]
         if len(by_code) == 1:
             return by_code[0], _('by profile code (box_code in the notes)')
-        if len(by_code) > 1:
-            return None, _('ambiguous: %s') % ', '.join(by_code)
+        if len({p.base for p in mains}) > 1:
+            return None, _(
+                'code %s is in profiles of different filaments: %s. Give one of them a new code in My profiles'
+            ) % (slot['code'], ', '.join(by_code))
+        if by_code:
+            return None, _(
+                'code %s is in several profiles: %s. Choose the main one in My profiles, the others become its variants'
+            ) % (slot['code'], ', '.join(by_code))
         entry = self.qidi_codes.get(slot['code'])
         if with_code and not entry:
             # a variant of a QIDI filament falls back to the system profile below; ours has no other main
-            return None, _('only variants have this code, no main profile: %s') % ', '.join(p.name for p in with_code)
+            return None, _('only variants have this code, no main profile: %s. Choose the main one in My profiles') % (
+                ', '.join(p.name for p in with_code)
+            )
         if entry:
             found = [p.name for p in self.system if p.base == entry['profile']]
             if len(found) == 1:

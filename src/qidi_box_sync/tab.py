@@ -62,6 +62,12 @@ TAB_CSS = """
   .head .links { white-space: nowrap; }
   .disclaimer { font-size: 12px; margin: 4px 0 0; max-width: 680px; }
   #invalid ul { margin: 4px 0 10px; } #invalid li { margin: 2px 0; }
+  tr.conflict td { color: var(--qb-warn); }
+  td.variant { padding-left: 6px; }
+  /* the bent arrow drawn, not a character: Orca's font has no ↳ */
+  td.variant::before { content: ''; display: inline-block; width: 8px; height: 8px; margin: 0 8px 4px 4px;
+                       border-left: 1px solid var(--qb-muted); border-bottom: 1px solid var(--qb-muted); }
+  .clash { font-size: 12px; white-space: normal; max-width: 420px; margin-top: 2px; }
 """
 
 TAB_JS = """
@@ -121,6 +127,71 @@ function marks(id, attr) {
   var whole = $(id).querySelector('[data-all]');
   if (whole) mark(whole, $(id));
 }
+function helpLink(anchor) {
+  return '<a href="#" data-goto="help" data-anchor="' + esc(anchor) + '">' + esc(T.help) + '</a>';
+}
+function options(list, chosen) {
+  return list.map(function (o) {
+    return '<option value="' + esc(o[0]) + '"' + (o[0] === chosen ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+  }).join('');
+}
+function profileRow(name) { return S.codes.filter(function (c) { return c.name === name; })[0]; }
+// profiles of one name and code together: the main one (the radio) first, its variants under it
+function codeRows(codes) {
+  var seen = {}, out = [];
+  codes.forEach(function (c) {
+    if (!c.group) { out.push(c); return; }
+    if (seen[c.group]) return;
+    seen[c.group] = true;
+    var g = codes.filter(function (x) { return x.group === c.group; });
+    out = out.concat(g.filter(function (x) { return x.main; }), g.filter(function (x) { return !x.main; }));
+  });
+  return out;
+}
+function renderCodes() {
+  var codes = S.codes || [];
+  if (!codes.length) { $('codes').innerHTML = '<p class="muted">' + esc(S.codes_note) + '</p>'; return; }
+  var list = codeRows(codes);
+  $('codes').innerHTML = '<table>' + head([T.profile, T.type, T.code, T.main]) + list.map(function (c, i) {
+    var main = c.group ? codes.filter(function (x) { return x.group === c.group && x.main; })[0] : null;
+    var variant = main && main !== c, off = c.problem ? ' disabled' : '';
+    // a variant takes the code of its main profile; it may still leave the Box or get a code of its own
+    var select = variant ?
+      '<select data-name="' + esc(c.name) + '" data-main="' + esc(main.name) + '"' + off + '>' +
+        options([['variant', T.as_main.replace('%s', main.saved).replace('%s', c.name.split(' @')[0])], ['-', T.not_box], ['new', T.new_code]],
+                c.vchosen || 'variant') +
+        '</select>' :
+      '<select data-name="' + esc(c.name) + '"' + off + '>' + options(c.options, c.chosen) + '</select>';
+    // orange: a code the slot cannot tell apart, until the main profile is chosen or the code changed
+    var out = '<tr' + (c.clash || c.group && !main ? ' class="conflict"' : '') + '><td' +
+      (variant ? ' class="variant"' : '') + '>' + esc(c.name) +
+      (c.problem ? '<div class="problem">' + esc(c.problem) + '</div>' : '') +
+      (c.clash ? '<div class="clash">' + esc(c.clash) + '</div>' : '') + '</td><td>' + esc(c.type) + '</td><td>' +
+      select + '</td><td>' + (c.group ? '<input type="radio" name="' + esc(c.group) + '" data-main="' +
+      esc(c.name) + '"' + (c.main ? ' checked' : '') + off + '>' : '') + '</td></tr>';
+    // a group without its main profile: the hint once, under its last row
+    if (c.group && !main && (i === list.length - 1 || list[i + 1].group !== c.group)) {
+      out += '<tr class="conflict"><td colspan="4">' + esc(c.pick) + ' ' + helpLink('help-variants') + '</td></tr>';
+    }
+    return out;
+  }).join('') + '</table><p id="unsaved" class="level-warn" hidden>' + esc(T.unsaved) + '</p>';
+  showUnsaved();
+}
+// a choice on the page that the profiles do not have yet: a reminder until "Write codes", gone when undone
+function showUnsaved() {
+  var radio = (S.codes || []).some(function (c) { return c.was !== undefined && c.was !== c.main; });
+  var select = [].some.call(document.querySelectorAll('#codes select'), function (s) {
+    return s.value !== (s.dataset.main ? 'variant' : profileRow(s.dataset.name).saved);
+  });
+  if ($('unsaved')) $('unsaved').hidden = !(radio || select);
+}
+// the selects as the person left them, before the table is drawn anew
+function keep() {
+  document.querySelectorAll('#codes select').forEach(function (s) {
+    var c = profileRow(s.dataset.name);
+    if (s.dataset.main) c.vchosen = s.value; else c.chosen = s.value;
+  });
+}
 function showResult(r) {
   $('result').hidden = !r;
   if (r) { $('result').textContent = r.text; $('result').className = 'result ' + r.level; }
@@ -136,22 +207,14 @@ function render() {
     '<table>' + head([T.slot, '', T.loaded, T.code, T.profile, T.found]) + (S.slots || []).map(function (s) {
       return row([esc(s.label), s.present ? '<span class="swatch" style="background:' + esc(s.color) + '"></span>' : '',
                   s.present ? esc(s.loaded) : muted(T.empty), esc(s.code), esc(s.profile),
-                  // a spool without a profile: the reason in red, as in the window of the sync
-                  s.present && !s.profile ? '<span class="level-error">' + esc(s.how) + '</span>' : muted(s.how)]);
+                  // a spool without a profile: the reason in red, as in the window of the sync, with its help
+                  s.present && !s.profile ? '<span class="level-error">' + esc(s.how) + '</span>' +
+                    (s.help ? ' ' + helpLink(s.help) : '') : muted(s.how)]);
     }).join('') + '</table>' +
-    // a spool without a profile: how to fix it, once under the table
-    ((S.slots || []).some(function (s) { return s.present && !s.profile; }) ?
+    // a spool without a profile for want of a turned on one: how to fix it, once under the table
+    ((S.slots || []).some(function (s) { return s.present && !s.profile && !s.help; }) ?
       '<p class="level-error">' + esc(T.turn_on) + '</p>' : '');
-  var codes = S.codes || [];
-  $('codes').innerHTML = codes.length ?
-    '<table>' + head([T.profile, T.type, T.code]) + codes.map(function (c) {
-      return row([esc(c.base) + (c.problem ? '<div class="problem">' + esc(c.problem) + '</div>' : ''), esc(c.type),
-                  '<select data-name="' + esc(c.name) + '"' + (c.problem ? ' disabled' : '') + '>' +
-                  c.options.map(function (o) {
-        return '<option value="' + esc(o[0]) + '"' + (o[0] === c.chosen ? ' selected' : '') + '>' + esc(o[1]) +
-          '</option>';
-      }).join('') + '</select>']);
-    }).join('') + '</table>' : '<p class="muted">' + esc(S.codes_note) + '</p>';
+  renderCodes();
   // no printer or a firmware the plugin does not know: the reason instead of the list
   var b = S.problem ? {text: S.problem, level: S.waiting ? 'wait' : 'error'} : S.base || {};
   $('vendors').innerHTML = (b.vendors || []).length ? allBox(T.factory) +
@@ -186,6 +249,7 @@ window.orca.onMessage(function (m) {
   // a long step of the running job: said in the sidebar and above the sections, the buttons stay off
   if (m.type === 'progress') { $('status').textContent = m.text; showResult({text: m.text, level: 'info'}); return; }
   S = m;
+  (S.codes || []).forEach(function (c) { c.saved = c.chosen; });  // as written in the profiles
   busy(false);
   render();
   // the printer features are off (no connection, Klipper not ready, firmware not known yet): look again in 10 s;
@@ -199,13 +263,14 @@ function show(panel) {
   document.querySelectorAll('[data-id]').forEach(function (p) { p.hidden = p.dataset.id !== panel; });
 }
 document.querySelectorAll('.nav').forEach(function (b) { b.onclick = function () { show(b.dataset.panel); }; });
-// links in the texts to other sections of the tab; "Help" also scrolls to its block of the help
-document.querySelectorAll('[data-goto]').forEach(function (a) {
-  a.onclick = function (e) {
-    e.preventDefault();
-    show(a.dataset.goto);
-    if (a.dataset.anchor) $(a.dataset.anchor).scrollIntoView();
-  };
+// links in the texts to other sections of the tab; "Help" also scrolls to its block of the help. The tables are
+// drawn anew with each state: one handler for their links too
+document.addEventListener('click', function (e) {
+  var a = e.target.closest('[data-goto]');
+  if (!a) return;
+  e.preventDefault();
+  show(a.dataset.goto);
+  if (a.dataset.anchor) $(a.dataset.anchor).scrollIntoView();
 });
 show('slots');
 $('sync').onclick = function () { send({cmd: 'sync'}); };
@@ -234,9 +299,27 @@ function select() {
   document.querySelectorAll('#ours [data-own]:not(:checked)').forEach(function (i) { skipped.push(i.dataset.own); });
   send({cmd: 'select', keys: keys, skipped: skipped});
 }
+// the main profile of a group chosen: the others become its variants, under it
+$('codes').onchange = function (e) {
+  if (e.target.type !== 'radio') { showUnsaved(); return; }
+  keep();
+  var name = e.target.dataset.main, group = profileRow(name).group;
+  S.codes.forEach(function (c) {
+    if (c.group !== group) return;
+    if (c.was === undefined) c.was = c.main;  // as written in the profile
+    c.main = c.name === name;
+  });
+  renderCodes();
+};
 $('write').onclick = function () {
   var r = {};
-  document.querySelectorAll('#codes select').forEach(function (s) { r[s.dataset.name] = s.value; });
+  document.querySelectorAll('#codes select').forEach(function (s) {
+    var c = profileRow(s.dataset.name), v = s.value;
+    if (v === 'variant') v = 'variant:' + s.dataset.main;
+    // a variant of a group without a main profile, left as it is, stays a variant
+    else if (!s.dataset.main && c.variant && !c.main && v === c.chosen) v = 'variant:';
+    r[s.dataset.name] = v;
+  });
   send({cmd: 'codes', codes: r});
 };
 send({cmd: 'refresh'});
@@ -275,6 +358,12 @@ def tab_page():
         'no_vendor': _('No vendor'),
         'turn_on': _('A profile not turned on in Orca: turn it on with "Add/Remove filament" in the filament list.'),
         'invalid': _('Not sent to the printer until fixed:'),
+        'help': _('Help'),
+        'main': _('Main'),
+        'as_main': _('%s — variant of %s'),
+        'not_box': _('— not for the Box'),
+        'new_code': _('new own code'),
+        'unsaved': _('Not written yet: press "Write codes".'),
     }
 
     def goto(text, anchor):
@@ -409,6 +498,10 @@ class TabState:
                             'loaded': '%s %s' % (s['vendor'], s['name']),
                             'profile': profile or '',
                             'how': how,
+                            # no profile while some have the code: several main ones or only variants
+                            'help': 'help-variants'
+                            if s['present'] and not profile and any(p.code == s['code'] for p in matcher.profiles)
+                            else '',
                         }
                     )
                 state['slots'] = rows
@@ -424,10 +517,7 @@ class TabState:
             state['problem'] = _('The printer is rebooting. It takes a minute or two, the tab updates by itself.')
             state['waiting'] = True
         editor = CodeEditor()
-        state['codes'] = [
-            {'name': name, 'base': name, 'type': ftype, 'options': options, 'chosen': chosen, 'problem': problem}
-            for name, ftype, options, chosen, problem in editor.rows
-        ]
+        state['codes'] = editor.rows
         if not editor.rows:
             state['codes_note'] = _('No user filament profiles for the selected printer.')
         return state
