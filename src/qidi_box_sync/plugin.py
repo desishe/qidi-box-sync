@@ -108,6 +108,12 @@ class SyncBoxSlots(orca.script.ScriptPluginCapabilityBase):
             return
         if time.time() < SlotSync.ignore_until:
             return
+        # The sync puts every profile into the project, then selects that of filament 1 (Plater.cpp:6475). A pick in
+        # the filament settings names the profile of the filament being edited (Plater.cpp:3954): for any filament
+        # but the first it differs. A pick for filament 1 there still looks like a sync.
+        names = OrcaApp.project_filaments()
+        if not names or getattr(ctx, 'name', '') != names[0]:
+            return
         use_link = self._config().get('use_slot_link')
         Work.later(lambda: SlotSync.run(auto=True, use_slot_link=use_link), lambda r: OrcaApp.message(r.text, r.level))
 
