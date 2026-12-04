@@ -17,6 +17,29 @@ Nothing goes to the printer by itself: every change is shown in a window first.
 > Your printer, your call: use the plugin at your own risk; the author takes no responsibility for damage caused by
 > misuse. You have been warned.
 
+## Documentation
+
+The same help as on the tab, by its sections:
+
+- [Box slots](docs/box-slots.md)
+- [My profiles](docs/my-profiles.md)
+- [Filament list on the printer](docs/filament-list.md)
+- [Fluidd patch](docs/fluidd-patch.md) and how it works inside: [Fluidd patch inside](docs/fluidd-patch-inside.md)
+
+## Screenshots
+
+Box slots: the plugin picks your profiles by the code of each slot and shows what changes; red rows have no profile.
+
+![Box filaments → Prepare](src/qidi_box_sync/data/help_sync_plan.webp)
+
+The Box card in Fluidd: filament and colour of a slot, slot buttons — load, unload, eject, re-read the tag.
+
+![The Box card in Fluidd](src/qidi_box_sync/data/help_fluidd_card.webp)
+
+Printing from Fluidd: which filament of the file comes from which slot; the slots are picked by themselves.
+
+![Printing from Fluidd](src/qidi_box_sync/data/help_fluidd_print.webp)
+
 ## Layout
 
 ```
@@ -55,14 +78,3 @@ the build fails when a string has no translation.
 ## License
 
 GPL-3.0-or-later, see `LICENSE`. Parts of other projects and their licenses — `THIRD_PARTY_NOTICES.md`.
-
----
-
-## По-русски
-
-Плагин OrcaSlicer для QIDI Q2 с QIDI Box: вкладка «Q2 QidiBox» — слоты Box, коды ваших профилей, список пластиков на
-принтере и Fluidd patch (карточка Box и окно печати во Fluidd, верная пластина и миниатюры у файлов). Только QIDI Q2 с
-прошивкой 01.01.03.04 и OrcaSlicer 2.5.2 или новее. На принтер ничего не уходит само — сначала окно с изменениями.
-
-> Принтер ваш, и решения ваши: плагином вы пользуетесь на свой страх и риск, а за поломки от неверного обращения автор
-> ответственности не несёт. Мы вас предупреждали.
