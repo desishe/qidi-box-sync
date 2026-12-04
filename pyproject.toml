@@ -1,6 +1,6 @@
 [project]
 name = "qidi-box-sync"
-version = "1.0.4"
+version = "1.0.5"
 description = "Puts your filament profiles into the QIDI Box slots by the filament code of each slot, gives your profiles their Box codes, keeps the filament list on the printer up to date and brings back to Fluidd the Box controls QIDI removed (Fluidd patch). QIDI Q2 on firmware 01.01.03.04, OrcaSlicer 2.5.2 or newer. All of it is on the Q2 QidiBox tab."
 authors = [{ name = "Denis Zharov" }]
 license = "GPL-3.0-or-later"

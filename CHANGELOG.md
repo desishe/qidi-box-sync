@@ -3,6 +3,16 @@
 Versions: the plugin and Python use PEP 440 (`1.0.0b1`), git tags and releases — Semantic Versioning
 (`v1.0.0-beta.1`); both name the same version.
 
+## 1.0.5 — 2026-12-04
+
+- Variants: a second profile of a filament with settings of its own (a stronger fan for small parts) and the code of
+  the main profile. In My profiles choose "variant of" the main profile for it: the notes get `box_variant: yes`.
+  The printer list stays one record, Box slots get the main profile, the variant is picked in the project by hand.
+  Before, two profiles with one code left the slot without a profile ("ambiguous").
+- Permissions: the plugin asks Orca for the network to the printer of its settings at load, the whole address in one
+  prompt. Asked on each request, Orca granted one path at a time, a prompt for each file and action, and the first try
+  of each failed with "audit permission required".
+
 ## 1.0.4 — 2026-12-04
 
 - Filament list: with Generic PLA ticked off on the tab and the list sent, the tab stopped with "The file behind
