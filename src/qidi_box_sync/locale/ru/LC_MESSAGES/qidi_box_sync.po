@@ -121,6 +121,15 @@ msgstr "Список, прочитанный с принтера, отличае
 msgid "The file behind .qidi_filaments is not a filament list: %s"
 msgstr "За ссылкой .qidi_filaments не список пластиков: %s"
 
+msgid "no filament records"
+msgstr "нет записей пластиков"
+
+msgid "\"%s\" has no filament_id"
+msgstr "у «%s» нет filament_id"
+
+msgid "no %s"
+msgstr "нет %s"
+
 msgid "The list is uploaded. The screen and the Box read it at start-up. Reboot the printer now?"
 msgstr "Список отправлен. Экран и Box читают его при запуске. Перезагрузить принтер сейчас?"
 

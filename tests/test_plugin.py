@@ -230,6 +230,23 @@ class FilamentBaseTest(unittest.TestCase):
                 self.assertEqual(FilamentBase.changes(printer_text, built.text), ([], gone, []))
                 self.assertEqual(built.registry_text, registry_text)
 
+    def test_any_list_the_plugin_sends_is_read_back(self):
+        """Built-in records ticked off on the tab, Generic PLA among them: the plugin still takes the list it sent
+        (a tester on 01.01.03.04 lost the tab after that); a file that is not a list is still refused."""
+        factory_text = FilamentBase.factory_text()
+        built = FilamentBase.build(
+            [user_profile('Elegoo PLA Silk', 'box_code:'), user_profile('Elegoo PETG Rapid', 'box_code:', 'PETG')],
+            factory_text,
+            '{\n}\n',
+            BaseUpload.factory_keys(json.loads(factory_text), factory_text, set()) & {'QIDI PLA Basic'},
+        )
+        self.assertEqual(
+            set(json.loads(built.text)), {'QIDI PLA Basic', 'QIDI PLA Rapido', 'Elegoo PLA Silk', 'Elegoo PETG Rapid'}
+        )
+        self.assertIsNone(FilamentBase.looks_like_base(built.text))
+        for text in ('', '[]', '{"QIDI PLA Rapido": {}}', '{"QIDI PLA Basic": {"filament_id": "QFA00"}}'):
+            self.assertIsNotNone(FilamentBase.looks_like_base(text), text)
+
     def test_profile_with_nozzle_variants(self):
         """A profile with a temperature for each nozzle variant ("230,230,..." from Orca) goes into the list by the
         first one."""

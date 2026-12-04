@@ -315,12 +315,19 @@ class FilamentBase:
 
     @staticmethod
     def looks_like_base(text):
-        """A message when the file behind the link is not a filament list, else None."""
+        """A message when the file behind the link is not a filament list, else None. Any built-in record may be ticked
+        off on the tab, so only what every list of the plugin has is required: codes and QIDI PLA Rapido."""
         try:
             data = json.loads(text)
-            {v['filament_id'] for v in data.values()}
-            if 'Generic PLA' not in data:
-                raise ValueError('Generic PLA')
-        except (ValueError, KeyError, TypeError, AttributeError) as e:
+        except ValueError as e:
             return _('The file behind .qidi_filaments is not a filament list: %s') % e
+        if not isinstance(data, dict):
+            return _('The file behind .qidi_filaments is not a filament list: %s') % _('no filament records')
+        for key, record in data.items():
+            if not isinstance(record, dict) or not isinstance(record.get('filament_id'), str):
+                return _('The file behind .qidi_filaments is not a filament list: %s') % (
+                    _('"%s" has no filament_id') % key
+                )
+        if RAPIDO not in data:
+            return _('The file behind .qidi_filaments is not a filament list: %s') % (_('no %s') % RAPIDO)
         return None
