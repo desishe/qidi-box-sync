@@ -35,11 +35,7 @@ def plugin_files():
     """(source, path inside the plugin folder) of everything the plugin needs: the built file and data/."""
     pairs = [(build.DIST, 'qidi_box_sync.py')]
     pairs += [(os.path.join(DATA, f), 'data/' + f) for f in sorted(os.listdir(DATA))]
-    pairs += [
-        (os.path.join(FLUIDD, f), 'data/fluidd/' + f)
-        for f in sorted(os.listdir(FLUIDD))
-        if os.path.isfile(os.path.join(FLUIDD, f))
-    ]
+    pairs += [(os.path.join(FLUIDD, 'box.js'), 'data/fluidd/box.js')]
     pairs += [(src, 'data/moonraker/' + name) for name, src in MOONRAKER.items()]
     return pairs
 

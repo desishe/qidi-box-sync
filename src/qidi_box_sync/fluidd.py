@@ -61,12 +61,10 @@ class FluiddFix:
 
     @staticmethod
     def files():
-        """{name: text} of the Fluidd files the plugin carries: data/fluidd/, copied from fluidd/dist/ by
-        install.py."""
-        folder = Paths.fluidd()
-        if not os.path.isdir(folder):
-            return {}
-        return {f: read_text(os.path.join(folder, f)) for f in sorted(os.listdir(folder))}
+        """{name: text} of the Fluidd files the plugin carries: data/fluidd/box.js, copied from fluidd/dist/ by
+        install.py. Only it: a stray file in the folder (one left by an older version) must not go to the printer."""
+        path = os.path.join(Paths.fluidd(), 'box.js')
+        return {'box.js': read_text(path)} if os.path.exists(path) else {}
 
     @staticmethod
     def moonraker():
