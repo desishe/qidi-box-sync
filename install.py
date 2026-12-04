@@ -2,7 +2,8 @@
 
     uv run python -B install.py
 
-Then in Orca: Plugins, the QIDI Box Sync line, "Reload" (no restart needed)."""
+Then in Orca: Plugins, the QIDI Box Sync line, "Reload" (no restart needed). After a version change also "Refresh" at
+the top: Orca reads the version from the file's header only when it rescans the plugins, "Reload" keeps the old one."""
 
 import filecmp
 import os
