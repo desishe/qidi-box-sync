@@ -89,8 +89,11 @@ class OrcaApp:
 
     @staticmethod
     def profiles():
+        """Filament profiles of Orca, without those of the open project: a 3MF with changed filament settings brings
+        a copy of the profile ("... nozzle(part.3mf)") with its notes and code, it lives while the project is open."""
         coll = orca.host.preset_bundle().filaments
-        return [Profile(coll.preset(i)) for i in range(coll.size())]
+        presets = [coll.preset(i) for i in range(coll.size())]
+        return [Profile(p) for p in presets if not getattr(p, 'is_project_embedded', False)]
 
     @classmethod
     def compatible_profiles(cls):
