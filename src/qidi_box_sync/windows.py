@@ -303,6 +303,7 @@ def naming_html():
     )
     notes = (
         _('The first word is the vendor: one word, exactly as in the Vendor field of the profile.'),
+        _('The Vendor field of the profile must be filled in: without it the filament does not go to the printer.'),
         _(
             'The printer screen splits the name at the first space: "Elegoo" is the vendor, "PLA Matte" is the filament.'
         ),

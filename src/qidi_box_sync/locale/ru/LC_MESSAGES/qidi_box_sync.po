@@ -313,6 +313,9 @@ msgstr "Как назвать профиль пластика"
 msgid "The first word is the vendor: one word, exactly as in the Vendor field of the profile."
 msgstr "Первое слово — производитель: одним словом, точно как в поле «Производитель» профиля."
 
+msgid "The Vendor field of the profile must be filled in: without it the filament does not go to the printer."
+msgstr "Поле «Производитель» в профиле обязательно: без него пластик не попадёт на принтер."
+
 msgid "The printer screen splits the name at the first space: \"Elegoo\" is the vendor, \"PLA Matte\" is the filament."
 msgstr "Экран принтера делит имя по первому пробелу: «Elegoo» — производитель, «PLA Matte» — пластик."
 

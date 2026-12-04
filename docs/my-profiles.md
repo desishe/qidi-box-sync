@@ -15,6 +15,7 @@ and press **Write codes**.
 | Elegoo | PLA Matte | @Qidi Q2 0.4 nozzle                  |
 
 - The first word is the vendor: one word, exactly as in the Vendor field of the profile.
+- The Vendor field of the profile must be filled in: without it the filament does not go to the printer.
 - The printer screen splits the name at the first space: "Elegoo" is the vendor, "PLA Matte" is the filament.
 - A profile can be renamed: its code stays, the printer gets the new name with the next upload.
 
