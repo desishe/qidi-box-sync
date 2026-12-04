@@ -25,7 +25,8 @@ The same on Windows, macOS and Linux:
 
 1. Download [qidi_box_sync_any.whl](https://github.com/desishe/qidi-box-sync/releases/latest/download/qidi_box_sync_any.whl),
    the latest version ([all releases](https://github.com/desishe/qidi-box-sync/releases)).
-2. In OrcaSlicer: File > Plugins, the arrow of "Install plugin" > "Install local plugin", pick the file.
+2. In OrcaSlicer open Plugins: the menu ≡ next to File (on macOS File > Plugins). There the arrow of "Install plugin"
+   > "Install local plugin", then the button itself, pick the file.
 3. Allow the permissions Orca asks for. The tab **Q2 QidiBox** appears next to Prepare, Preview, Device.
 
 A newer .whl installs the same way and replaces the old one. To put the plugin in by hand there is
