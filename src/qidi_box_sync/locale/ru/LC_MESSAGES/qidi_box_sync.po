@@ -690,7 +690,7 @@ msgid "User presets:"
 msgstr "Пользовательские:"
 
 msgid "Your printer, your call: use the plugin at your own risk; the author takes no responsibility for damage caused by misuse. You have been warned."
-msgstr "Принтер ваш, и решения ваши: плагином вы пользуетесь на свой страх и риск, а за поломки от неверного обращения автор ответственности не несёт. Мы вас предупреждали."
+msgstr "Принтер ваш, и решения ваши: плагином вы пользуетесь на свой страх и риск, за поломки от неверного обращения автор ответственности не несёт. Вас предупреждали."
 
 msgid "%s is not turned on in Orca"
 msgstr "%s не включён в Orca"
