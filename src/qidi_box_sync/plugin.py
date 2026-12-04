@@ -1,5 +1,6 @@
 """The plugin for Orca: thin capabilities that call the actions."""
 
+import html
 import json
 import threading
 import time
@@ -55,6 +56,17 @@ class Work:
         return True
 
 
+def no_settings_ui():
+    """The settings page of both capabilities in Orca's Plugins, instead of its JSON editor: nothing is set there
+    (use_slot_link waits for OrcaSlicer #16961), all of it is on the tab."""
+    Lang.remember()
+    return (
+        '<style>body { margin: 0; padding: 12px 14px; font: 13px/1.5 var(--orca-font, system-ui, sans-serif); '
+        'color: var(--orca-fg, inherit); }</style><p>%s</p>'
+        % html.escape(_('No settings here: all of it is on the Q2 QidiBox tab.'))
+    )
+
+
 class SyncBoxSlots(orca.script.ScriptPluginCapabilityBase):
     """Puts the profiles matched by code into the project: by itself right after Orca's filament sync, or from the
     Plugins dialog. The rest is on the Q2 QidiBox tab."""
@@ -64,8 +76,14 @@ class SyncBoxSlots(orca.script.ScriptPluginCapabilityBase):
         return 'Sync Box filaments'
 
     def get_default_config(self):
-        # use_slot_link: stub for OrcaSlicer #16961, see SlotSync.slot_link.
+        # use_slot_link: stub for OrcaSlicer #16961, see SlotSync.slot_link; not shown in Plugins (no_settings_ui).
         return {'use_slot_link': False}
+
+    def has_config_ui(self):
+        return True
+
+    def get_config_ui(self):
+        return no_settings_ui()
 
     def _config(self):
         cfg = self.get_default_config()
@@ -107,6 +125,12 @@ if PagesBase is not None:
             # unique among plugins: Orca refuses a second Pages capability of the same name (QIDI Box Manager
             # has a tab 'QIDI Box')
             return 'Q2 QidiBox'
+
+        def has_config_ui(self):
+            return True
+
+        def get_config_ui(self):
+            return no_settings_ui()
 
         def get_ui(self):
             Lang.remember()

@@ -304,6 +304,9 @@ msgstr "«— не для Box» — профиль с Box не использу�
 msgid "Do not change a code that is already in use: the printer knows the spool by it."
 msgstr "Код, который уже в работе, не меняйте: по нему принтер узнаёт катушку."
 
+msgid "No settings here: all of it is on the Q2 QidiBox tab."
+msgstr "Здесь настроек нет: всё на вкладке Q2 QidiBox."
+
 msgid "The plugin is busy, try again in a moment."
 msgstr "Плагин занят, повторите чуть позже."
 
