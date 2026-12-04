@@ -11,6 +11,7 @@ class ProfileMatcher:
     Order: 1) your profile with that box_code in its notes; 2) the Orca system profile for that QIDI code
     (data/qidi_codes.json), system profiles only — your profiles inherit the filament_id of their system parent,
     so they must not slip in here; 3) Generic <type>. More than one match on a step — the slot is left alone.
+    Variants (box_variant in the notes) are never put on a slot: their main profile is, the variant is picked by hand.
     System profiles count only when they are turned on in Orca: Orca puts no hidden profile into the project. When the
     profile for the code is turned off, the slot is left alone with a hint to turn it on."""
 
@@ -26,12 +27,16 @@ class ProfileMatcher:
 
     def find(self, slot):
         """(profile name, how it was found) or (None, why not)."""
-        by_code = [p.name for p in self.profiles if p.code == slot['code']]
+        with_code = [p for p in self.profiles if p.code == slot['code']]
+        by_code = [p.name for p in with_code if not p.is_variant]
         if len(by_code) == 1:
             return by_code[0], _('by profile code (box_code in the notes)')
         if len(by_code) > 1:
             return None, _('ambiguous: %s') % ', '.join(by_code)
         entry = self.qidi_codes.get(slot['code'])
+        if with_code and not entry:
+            # a variant of a QIDI filament falls back to the system profile below; ours has no other main
+            return None, _('only variants have this code, no main profile: %s') % ', '.join(p.name for p in with_code)
         if entry:
             found = [p.name for p in self.system if p.base == entry['profile']]
             if len(found) == 1:

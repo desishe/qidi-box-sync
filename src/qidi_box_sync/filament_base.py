@@ -120,6 +120,7 @@ class FilamentBase:
         # no record of its own; empty — a new filament, gets a code; no line — not for the Box
         ours = {}
         invalid, held = [], set()  # misnamed profiles (name, why) and their codes: their records stay as they were
+        variants = []  # (profile, its record): no record of their own, checked against the main profile
         for p in profiles:
             if not p.is_user:
                 continue
@@ -151,13 +152,18 @@ class FilamentBase:
                 # numbers Orca joins by ',': a profile with nozzle variants has one value for each
                 'first': int(float(p.value('nozzle_temperature_initial_layer').split(',')[0])),
             }
+            if p.is_variant:
+                variants.append((p, rec))
+                continue
             if p.base in ours and ours[p.base] != rec:
                 raise ValueError(
                     _(
                         '%s: the profiles of this filament for different printers differ in the code, vendor, type or '
-                        'first layer temperature. Make them the same: the printer list has one record for the filament.'
+                        'first layer temperature. Make them the same: the printer list has one record for the filament. '
+                        'A second profile with settings of its own (fan, speeds) is a variant: choose "variant of %s" '
+                        'for it in My profiles.'
                     )
-                    % p.base
+                    % (p.base, p.base)
                 )
             ours[p.base] = rec
 
@@ -192,6 +198,24 @@ class FilamentBase:
                     r['code'] = 'QF%s%02d' % (OUR_LETTER, next_num)
                     next_num += 1
                 new_codes.append((key, r['code']))
+        # a variant: the name before " @", code, vendor, type and first layer temperature of its main profile
+        for p, rec in variants:
+            if p.base not in ours:
+                raise ValueError(
+                    _(
+                        '%s: the notes say box_variant, but no main profile is named "%s" before " @". A variant keeps '
+                        'the name of its main profile before " @" and gets its own ending after it.'
+                    )
+                    % (p.name, p.base)
+                )
+            if rec != ours[p.base]:
+                raise ValueError(
+                    _(
+                        '%s: a variant must have the code, vendor, type and first layer temperature of its main '
+                        'profile "%s". Choose "variant of %s" for it again in My profiles, or make the settings the same.'
+                    )
+                    % (p.name, p.base, p.base)
+                )
         codes = [r['code'] for r in ours.values()]
         if len(set(codes)) != len(codes):
             twice = sorted({c for c in codes if codes.count(c) > 1})

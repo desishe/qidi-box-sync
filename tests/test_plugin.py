@@ -17,14 +17,15 @@ import fake_orca
 fake_orca.install()
 
 import build
-from qidi_box_sync.actions import BaseUpload
+from qidi_box_sync.actions import BaseUpload, CodeEditor
 from qidi_box_sync.filament_base import FactorySelection, FilamentBase
 from qidi_box_sync.fluidd import ANCHOR, FluiddFix, copy_cfg_text, script_line
 from qidi_box_sync.matching import ProfileMatcher
-from qidi_box_sync.notes import CODE_LINE_RE, escape, unescape, with_code
-from qidi_box_sync.orca_app import Profile
+from qidi_box_sync.notes import CODE_LINE_RE, escape, unescape, with_code, with_variant
+from qidi_box_sync.orca_app import OrcaApp, Profile
 from qidi_box_sync.paths import Paths
 from qidi_box_sync.printer import FIRMWARE, Printer, link_cfg_text
+from qidi_box_sync.windows import Window
 
 PARENTS = os.path.join(HERE, 'data', 'orca_parents')  # Orca 2.5.2 system profiles the mirror profiles inherit
 MIRROR = os.path.join(HERE, 'data', 'mirror')  # the author's filament profiles of Orca
@@ -320,6 +321,121 @@ class FilamentBaseTest(unittest.TestCase):
             with self.assertRaises(ValueError, msg=why) as caught:
                 FilamentBase.build(profiles, factory_text, registry_text, set(factory))
             self.assertIn(why, str(caught.exception))
+
+
+def variant_of(main, ending, notes=None, **config):
+    """A copy of a profile with its own ending after " @" and box_variant in the notes (or the notes given)."""
+    cfg = dict(main.preset.config, **config)
+    cfg['filament_notes'] = [notes if notes is not None else main.notes + '\nbox_variant: yes']
+    return Profile(fake_orca.FakePreset(main.name + ' ' + ending, cfg, user=True))
+
+
+class VariantTest(unittest.TestCase):
+    """A second profile of a filament with the code of the main one (box_variant): one record, the main on the slot."""
+
+    def setUp(self):
+        self.orca_data = tempfile.TemporaryDirectory()
+        self.addCleanup(self.orca_data.cleanup)
+        shutil.copyfile(REGISTRY, os.path.join(self.orca_data.name, 'box_registry.json'))
+        Paths.orca_data = self.orca_data.name
+        self.profiles = mirror_profiles()
+        self.abs = next(p for p in self.profiles if p.base == 'U3PRINT ABS GeF')
+
+    def test_notes_line(self):
+        notes = 'a\nbox_code: QFD03\nb'
+        on = with_variant(notes, True)
+        self.assertEqual(on, 'a\nbox_code: QFD03\nbox_variant: yes\nb')
+        self.assertEqual(with_variant(on, True), on)
+        self.assertEqual(with_variant(on, False), notes)
+        self.assertTrue(variant_of(self.abs, 'small').is_variant)
+        self.assertFalse(self.abs.is_variant)
+
+    def test_same_list_as_without_it(self):
+        """The list with the variant is byte for byte the list without it, the registry too."""
+        printer_text = load(PRINTER_BASE)
+        factory_text = FilamentBase.factory_text()
+        keys = {k for k in json.loads(printer_text) if k in json.loads(factory_text)}
+        registry = FilamentBase.registry_text()
+        without = FilamentBase.build(self.profiles, factory_text, registry, keys)
+        small = variant_of(self.abs, 'small', fan_min_speed=['50'], fan_max_speed=['80'])
+        built = FilamentBase.build(self.profiles + [small], factory_text, registry, keys)
+        self.assertEqual(built.text, without.text)
+        self.assertEqual(built.text, printer_text)
+        self.assertEqual(built.registry_text, without.registry_text)
+        self.assertEqual(built.new_codes, [])
+
+    def test_broken_variants_stop_the_build(self):
+        factory_text = FilamentBase.factory_text()
+        keys = set(json.loads(factory_text))
+        registry = FilamentBase.registry_text()
+        alone = variant_of(self.abs, 'small')
+        alone.name = 'U3PRINT ABS Fine @Qidi Q2 0.4 nozzle small'  # the name before " @" is not the main's
+        for variant, why in (
+            (alone, 'no main profile is named "U3PRINT ABS Fine" before " @"'),
+            (variant_of(self.abs, 'small', 'box_code: QFD04\nbox_variant: yes'), 'a variant must have the code'),
+            (variant_of(self.abs, 'small', nozzle_temperature_initial_layer=['250']), 'first layer temperature'),
+        ):
+            with self.assertRaises(ValueError, msg=why) as caught:
+                FilamentBase.build(self.profiles + [variant], factory_text, registry, keys)
+            self.assertIn(why, str(caught.exception))
+        # the same name before " @" without the mark: two main profiles that differ, the hint says "variant of"
+        unmarked = variant_of(self.abs, 'small', 'box_code: QFD03', nozzle_temperature_initial_layer=['250'])
+        with self.assertRaises(ValueError) as caught:
+            FilamentBase.build(self.profiles + [unmarked], factory_text, registry, keys)
+        self.assertIn('choose "variant of U3PRINT ABS GeF"', str(caught.exception))
+
+    def test_slot_gets_the_main_profile(self):
+        small = variant_of(self.abs, 'small')
+        slot = {'code': 'QFD03', 'type': 'ABS'}
+        matcher = ProfileMatcher(self.profiles + [small], {})
+        self.assertEqual(matcher.find(slot), (self.abs.name, 'by profile code (box_code in the notes)'))
+        profile, why = ProfileMatcher([small], {}).find(slot)
+        self.assertIsNone(profile)
+        self.assertIn('only variants have this code', why)
+        # a variant of a QIDI filament without a main profile of yours: the system profile of the code
+        qidi = Profile(fake_orca.FakePreset('QIDI PLA Basic @Qidi Q2 0.4 nozzle', system=True))
+        mine = user_profile('QIDI PLA Basic', 'box_code: QFA00\nbox_variant: yes')
+        codes = {'QFA00': {'profile': 'QIDI PLA Basic'}}
+        self.assertEqual(ProfileMatcher([qidi, mine], codes).find({'code': 'QFA00', 'type': 'PLA'})[0], qidi.name)
+
+    def test_my_profiles_offer_the_variant(self):
+        """My profiles: the copy gets "variant of" and no new code; the choice writes both lines."""
+        small = variant_of(self.abs, 'small', self.abs.notes)  # a fresh copy: the main's code, no mark yet
+        profiles = self.profiles + [small]
+        written = {}
+        for name, value in (
+            ('profiles', lambda: profiles),
+            ('compatible_profiles', lambda: profiles),
+            ('not_q2', lambda: None),
+            ('project_filaments', lambda: [self.abs.name]),
+            ('select_filament', lambda n, name: None),
+            ('write_notes', lambda n, name, serialized: written.update({name: unescape(serialized)})),
+        ):
+            self.addCleanup(setattr, OrcaApp, name, getattr(OrcaApp, name))
+            setattr(OrcaApp, name, staticmethod(value))
+        self.addCleanup(setattr, Window, 'confirm', Window.confirm)
+        Window.confirm = staticmethod(lambda *a, **k: True)
+
+        editor = CodeEditor()
+        rows = {name: (options, chosen) for name, _t, options, chosen, _p in editor.rows}
+        self.assertIn(('variant:QFD03', 'QFD03 — variant of U3PRINT ABS GeF'), rows[small.name][0])
+        self.assertEqual(rows[self.abs.name][1], 'QFD03')
+        self.assertIn('variant:QFD03', [o[0] for o in rows[self.abs.name][0]])  # two unmarked: either may be
+        choices = {name: chosen for name, (_o, chosen) in rows.items()}
+        choices[small.name] = 'variant:QFD03'
+        editor.write(choices)
+        self.assertEqual(written, {small.name: with_variant(self.abs.notes, True)})
+
+        small.preset.config['filament_notes'] = [with_variant(self.abs.notes, True)]
+        editor = CodeEditor()
+        options, chosen = {n: (o, c) for n, _t, o, c, _p in editor.rows}[small.name]
+        self.assertEqual(chosen, 'variant:QFD03')
+        self.assertNotIn('new', [o[0] for o in options])
+        self.assertNotIn(small.name, editor.in_use.values())  # the code stays the main's
+        main_options = {n: o for n, _t, o, _c, _p in editor.rows}[self.abs.name]
+        self.assertNotIn('variant:QFD03', [o[0] for o in main_options])  # the main alone: no variant of itself
+        choices = {n: c for n, _t, _o, c, _p in editor.rows}
+        self.assertEqual(editor.write(choices).text, 'No codes changed.')
 
 
 FACTORY_INDEX = os.path.join(HERE, 'data', 'fluidd', 'index.factory.html')  # ~/fluidd/index.html of 01.01.03.04

@@ -3,6 +3,8 @@
 import re
 
 CODE_LINE_RE = re.compile(r'^[ \t]*box_code:[ \t]*(\S*)[ \t]*$', re.MULTILINE)  # a line of the filament notes
+# a second profile of a filament (its own fan, speeds): the code of the main profile, no record of its own
+VARIANT_LINE_RE = re.compile(r'^[ \t]*box_variant:[ \t]*yes[ \t]*$', re.MULTILINE)
 CODE_RE = re.compile(r'QF[A-Z]\d\d')  # QF<letter><two digits>: the form tags of the new format carry
 OUR_LETTER = 'D'  # our own filaments are QFDnn; the letter is free at QIDI and in other projects
 
@@ -42,6 +44,14 @@ def with_code(text, code):
     if CODE_LINE_RE.search(text):
         return CODE_LINE_RE.sub('box_code: ' + code, text, count=1)
     return 'box_code: ' + code + ('\n' + text if text else '')
+
+
+def with_variant(text, variant):
+    """Notes text with the box_variant line right after the box_code line, or without it."""
+    text = re.sub(r'^[ \t]*box_variant:.*(?:\r?\n|$)', '', text, flags=re.MULTILINE)
+    if not variant:
+        return text
+    return CODE_LINE_RE.sub(lambda m: m.group(0) + '\nbox_variant: yes', text, count=1)
 
 
 def base_name_of(name):

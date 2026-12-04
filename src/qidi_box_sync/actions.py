@@ -13,7 +13,7 @@ import orca
 from .filament_base import RAPIDO, FactorySelection, FilamentBase, vendor_of
 from .i18n import _
 from .matching import ProfileMatcher
-from .notes import OUR_LETTER, escape, norm_colour, with_code
+from .notes import OUR_LETTER, escape, norm_colour, with_code, with_variant
 from .orca_app import OrcaApp
 from .paths import Paths, read_json
 from .printer import FIRMWARE, FLUIDD_LINK, LINK, LINK_CFG, LINK_CFG_DIR, link_cfg_text
@@ -498,34 +498,52 @@ class CodeEditor:
         self.registry = read_json(registry_path) if os.path.exists(registry_path) else {}
         names = {v['filament_id']: k for k, v in factory.items()}
         names.update({v['filament_id']: k for k, v in self.registry.items()})
-        # codes of all user profiles, of any printer: a code in use is not offered again
+        # codes of the main user profiles, of any printer: a code in use is not offered again. A variant (box_variant)
+        # takes the code of a main profile of the same name before " @" and holds none of its own.
         self.in_use = {}
+        mains = {}  # name before " @" -> {code: [main profiles]}
         for p in OrcaApp.profiles():
-            if p.is_user:
+            if p.is_user and not p.is_variant:
                 for c in p.code_lines:
                     if c:
                         self.in_use.setdefault(c, p.name)
+                        mains.setdefault(p.base, {}).setdefault(c, []).append(p.name)
         self.now = {p.name: (p.code_lines or [None])[0] for p in self.users}
+        self.variant_now = {p.name: p.is_variant for p in self.users}
         self.texts = {p.name: p.notes for p in self.users}
         self.rows = []
         for p in self.users:
             cur, ftype = self.now[p.name], p.value('filament_type')
+            # a profile is a variant of the other main profiles of its name, never of itself alone
+            variant_codes = sorted(c for c, ns in mains.get(p.base, {}).items() if [n for n in ns if n != p.name])
+            if p.is_variant and cur and cur not in variant_codes:
+                variant_codes.append(cur)  # its main is gone: the choice stays visible, the upload says why
+            variants = [('variant:' + c, _('%s — variant of %s') % (c, p.base)) for c in variant_codes]
             options = [('-', _('— not for the Box'))]
-            if cur:
-                # a new code is not in the registry until the upload: then the name of the profile itself
-                options.append((cur, '%s %s' % (cur, names.get(cur) or p.base)))
-            options.append(('new', _('new own code')))
-            options += [
-                (c, _('%s — registry, %s') % (c, k))
-                for k, c in sorted((k, v['filament_id']) for k, v in self.registry.items())
-                if c not in self.in_use
-            ]
-            options += [
-                (v['filament_id'], _('%s — variant of %s') % (v['filament_id'], k))
-                for k, v in factory.items()
-                if v['type'] == ftype and v['filament_id'] != cur
-            ]
-            chosen = '-' if cur is None else 'new' if cur == '' else cur
+            if p.is_variant and cur:
+                options += variants
+            else:
+                if cur:
+                    # a new code is not in the registry until the upload: then the name of the profile itself
+                    options.append((cur, '%s %s' % (cur, names.get(cur) or p.base)))
+                options.append(('new', _('new own code')))
+                options += variants
+                options += [
+                    (c, _('%s — registry, %s') % (c, k))
+                    for k, c in sorted((k, v['filament_id']) for k, v in self.registry.items())
+                    if c not in self.in_use
+                ]
+                options += [
+                    (v['filament_id'], _('%s — variant of %s') % (v['filament_id'], k))
+                    for k, v in factory.items()
+                    if v['type'] == ftype and v['filament_id'] != cur
+                ]
+            if cur is None:
+                chosen = '-'
+            elif p.is_variant and cur:
+                chosen = 'variant:' + cur
+            else:
+                chosen = 'new' if cur == '' else cur
             self.rows.append((p.name, ftype, options, chosen, p.name_problem()))
 
     def write(self, choices):
@@ -537,16 +555,20 @@ class CodeEditor:
             if p.name_problem():
                 continue  # a misnamed profile keeps its code until the name is fixed
             v = (choices or {}).get(p.name, '-')
-            code = None if v == '-' else v
+            variant = v.startswith('variant:')
+            code = None if v == '-' else v[len('variant:') :] if variant else v
             if code == 'new':
                 code = 'QF%s%02d' % (OUR_LETTER, next_num)
                 next_num += 1
-            if code != self.now[p.name]:
-                want[p.name] = code
+            variant = variant and code is not None
+            if (code, variant) != (self.now[p.name], self.variant_now[p.name]):
+                want[p.name] = (code, variant)
         if not want:
             return Result(_('No codes changed.'), 'info')
         final = {c: n for c, n in self.in_use.items() if n not in want}
-        for name, code in want.items():
+        for name, (code, variant) in want.items():
+            if variant:
+                continue  # the code of its main profile
             if code in final:
                 return Result(
                     _('Code %s is chosen for %s and for %s.') % (code, final[code], name),
@@ -555,7 +577,9 @@ class CodeEditor:
             if code:
                 final[code] = name
 
-        plan = ', '.join('%s → %s' % (n, c or '—') for n, c in want.items())
+        plan = ', '.join(
+            '%s → %s' % (n, _('%s, variant') % c if variant else c or '—') for n, (c, variant) in want.items()
+        )
         if not Window.confirm(
             _('My profiles'),
             para(
@@ -576,7 +600,8 @@ class CodeEditor:
         stopped = None
         try:
             for name in order:
-                OrcaApp.write_notes(1, name, escape(with_code(self.texts[name], want[name])))
+                code, variant = want[name]
+                OrcaApp.write_notes(1, name, escape(with_variant(with_code(self.texts[name], code), variant)))
             if order[-1] != original:
                 OrcaApp.select_filament(1, original)
         except (RuntimeError, ValueError) as e:
@@ -589,14 +614,14 @@ class CodeEditor:
         report, ok = [stopped] if stopped else [], not stopped
         for name in order:
             p = fresh.get(name)
-            got = (p.code_lines or [None])[0] if p else None
+            got = ((p.code_lines or [None])[0], p.is_variant) if p else (None, False)
             if p is not None and got == want[name] and not p.is_dirty:
-                report.append(_('%s: %s saved') % (name, got or '—'))
+                report.append(_('%s: %s saved') % (name, got[0] or '—'))
             elif p is not None and got == want[name] and name == original:
                 report.append(
                     _('%s is filament 1 of the project: save it yourself with the save button on its tab.') % name
                 )
             else:
-                report.append(_('%s: NOT saved, the profile has %s') % (name, got or '—'))
+                report.append(_('%s: NOT saved, the profile has %s') % (name, got[0] or '—'))
                 ok = False
         return Result('\n'.join(report), 'info' if ok else 'error')

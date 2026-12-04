@@ -3,7 +3,7 @@
 import orca
 
 from .i18n import _
-from .notes import CODE_LINE_RE, CODE_RE, base_name_of, first_value, unescape
+from .notes import CODE_LINE_RE, CODE_RE, VARIANT_LINE_RE, base_name_of, first_value, unescape
 from .printer import Printer
 
 
@@ -53,6 +53,11 @@ class Profile:
     def code_lines(self):
         """Values of the box_code lines ('' — an empty line: the filament waits for a code)."""
         return CODE_LINE_RE.findall(self.notes)
+
+    @property
+    def is_variant(self):
+        """box_variant: yes in the notes: a second profile of the filament with the code of its main profile."""
+        return bool(VARIANT_LINE_RE.search(self.notes))
 
     def name_problem(self):
         """Why the profile cannot go to the printer's list as it is named, or None.

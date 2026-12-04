@@ -174,6 +174,29 @@ def help_body():
             ],
         ),
         (
+            _('Variants: a second profile of the same filament'),
+            'ol',
+            [
+                _(
+                    'A variant is one more profile of a filament you already have, with settings of its own: a '
+                    'stronger fan for small parts, other speeds. On the printer it is the same filament: it gets no '
+                    'record and no code of its own.'
+                ),
+                _(
+                    'Save a copy of the main profile in Orca under a new name: the same before " @", your own ending '
+                    'after it, for example "U3PRINT ABS GeF @Qidi Q2 0.4 nozzle small".'
+                ),
+                _(
+                    'In "My profiles" choose "variant of" the main profile for the copy and press "Write codes". Code, '
+                    'vendor, type and first layer temperature stay those of the main profile; anything else may differ.'
+                ),
+                _(
+                    'Box slots get the main profile; pick the variant for the project filament by hand. A filament may '
+                    'have any number of variants.'
+                ),
+            ],
+        ),
+        (
             _('Good to know'),
             'ul',
             [

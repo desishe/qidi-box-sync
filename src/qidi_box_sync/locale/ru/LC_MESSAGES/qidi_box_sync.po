@@ -163,8 +163,20 @@ msgstr "%s: в заметках профиля несколько строк box
 msgid "%s: \"%s\" in the notes is not a Box code (QFD01 and the like). Choose the code again in My profiles."
 msgstr "%s: «%s» в заметках — не код Box (QFD01 и подобные). Выберите код заново в «Моих профилях»."
 
-msgid "%s: the profiles of this filament for different printers differ in the code, vendor, type or first layer temperature. Make them the same: the printer list has one record for the filament."
-msgstr "%s: профили этого пластика для разных принтеров расходятся в коде, производителе, типе или температуре первого слоя. Сделайте их одинаковыми: в списке принтера у пластика одна запись."
+msgid "%s: the profiles of this filament for different printers differ in the code, vendor, type or first layer temperature. Make them the same: the printer list has one record for the filament. A second profile with settings of its own (fan, speeds) is a variant: choose \"variant of %s\" for it in My profiles."
+msgstr "%s: профили этого пластика для разных принтеров расходятся в коде, производителе, типе или температуре первого слоя. Сделайте их одинаковыми: в списке принтера у пластика одна запись. Второй профиль со своими настройками (обдув, скорости) — вариант: выберите для него «вариант %s» в «Моих профилях»."
+
+msgid "%s: the notes say box_variant, but no main profile is named \"%s\" before \" @\". A variant keeps the name of its main profile before \" @\" and gets its own ending after it."
+msgstr "%s: в заметках box_variant, но основного профиля с именем «%s» до « @» нет. Вариант сохраняет имя основного профиля до « @», а своё окончание пишется после него."
+
+msgid "%s: a variant must have the code, vendor, type and first layer temperature of its main profile \"%s\". Choose \"variant of %s\" for it again in My profiles, or make the settings the same."
+msgstr "%s: у варианта код, производитель, тип и температура первого слоя должны быть как у основного профиля «%s». Выберите для него «вариант %s» заново в «Моих профилях» или сделайте настройки одинаковыми."
+
+msgid "only variants have this code, no main profile: %s"
+msgstr "этот код только у вариантов, основного профиля нет: %s"
+
+msgid "%s, variant"
+msgstr "%s, вариант"
 
 msgid "%s: the notes have the code %s, but this filament was given %s before: the printer and the spools know it by that code. Put %s back in My profiles."
 msgstr "%s: в заметках код %s, а раньше этому пластику был выдан %s — по нему пластик знают принтер и катушки. Верните %s в «Моих профилях»."
@@ -742,3 +754,18 @@ msgstr "Закрыть"
 
 msgid "the slot by order among %s"
 msgstr "слот по порядку среди %s"
+
+msgid "Variants: a second profile of the same filament"
+msgstr "Варианты: второй профиль того же пластика"
+
+msgid "A variant is one more profile of a filament you already have, with settings of its own: a stronger fan for small parts, other speeds. On the printer it is the same filament: it gets no record and no code of its own."
+msgstr "Вариант — ещё один профиль уже заведённого пластика со своими настройками: сильнее обдув для мелких деталей, другие скорости. На принтере это тот же пластик: своей записи и своего кода у варианта нет."
+
+msgid "Save a copy of the main profile in Orca under a new name: the same before \" @\", your own ending after it, for example \"U3PRINT ABS GeF @Qidi Q2 0.4 nozzle small\"."
+msgstr "Сохраните в Orca копию основного профиля под новым именем: до « @» то же, после — своё окончание, например «U3PRINT ABS GeF @Qidi Q2 0.4 nozzle small»."
+
+msgid "In \"My profiles\" choose \"variant of\" the main profile for the copy and press \"Write codes\". Code, vendor, type and first layer temperature stay those of the main profile; anything else may differ."
+msgstr "В «Моих профилях» выберите для копии «вариант» основного профиля и нажмите «Записать коды». Код, производитель, тип и температура первого слоя остаются как у основного профиля, остальное может отличаться."
+
+msgid "Box slots get the main profile; pick the variant for the project filament by hand. A filament may have any number of variants."
+msgstr "Слотам Box ставится основной профиль, вариант выбирайте для пластика проекта руками. Вариантов у пластика может быть сколько угодно."

@@ -46,3 +46,18 @@ changes" about the previous one: press **Save** every time. At the end filament 
    printer yourself when it is idle.
 5. On the printer screen pick this filament for the slot (with the Fluidd patch, in Fluidd too).
 6. In Orca press the filament sync.
+
+## Variants: a second profile of the same filament
+
+A variant is one more profile of a filament you already have, with settings of its own: a stronger fan for small
+parts, other speeds. On the printer it is the same filament: it gets no record and no code of its own.
+
+1. Save a copy of the main profile in Orca under a new name: the same before " @", your own ending after it, for
+   example "U3PRINT ABS GeF @Qidi Q2 0.4 nozzle small".
+2. In "My profiles" choose "QFD03 — variant of U3PRINT ABS GeF" for the copy (the code of the main profile) and press
+   "Write codes". The notes get two lines: `box_code: QFD03` and `box_variant: yes`.
+3. Code, vendor, type and first layer temperature stay those of the main profile; anything else may differ.
+
+- Box slots get the main profile; pick the variant for the project filament by hand.
+- A filament may have any number of variants.
+- While a variant has no main profile, the filament list is not sent to the printer: the tab says why.
