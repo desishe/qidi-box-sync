@@ -22,41 +22,16 @@
 
 ## Установка
 
-Последняя версия, со страницы [Releases](https://github.com/desishe/qidi-box-sync/releases/latest):
+Одинаково на Windows, macOS и Linux:
 
-- [qidi_box_sync_any.whl](https://github.com/desishe/qidi-box-sync/releases/latest/download/qidi_box_sync_any.whl) —
-  плагин одним файлом, ставится из самой Orca;
-- [qidi_box_sync.zip](https://github.com/desishe/qidi-box-sync/releases/latest/download/qidi_box_sync.zip) — тот же
-  плагин папкой, чтобы положить руками.
+1. Скачайте [qidi_box_sync_any.whl](https://github.com/desishe/qidi-box-sync/releases/latest/download/qidi_box_sync_any.whl)
+   — последняя версия ([все релизы](https://github.com/desishe/qidi-box-sync/releases)).
+2. В OrcaSlicer: «Файл > Плагины», стрелка у «Установить плагин» > «Установить локальный плагин», укажите файл.
+3. Разрешите то, что спросит Orca. Рядом с «Подготовкой», «Предпросмотром», «Принтером» появится вкладка **Q2 QidiBox**.
 
-Ставьте что-то одно: папку и .whl Orca считает двумя разными плагинами.
-
-**Файл .whl** — одинаково на Windows, macOS и Linux:
-
-1. В OrcaSlicer откройте «Файл > Плагины».
-2. Откройте стрелку у «Установить плагин», выберите «Установить локальный плагин» и укажите файл .whl.
-3. Orca спросит разрешения — разрешите. Рядом с «Подготовкой», «Предпросмотром», «Принтером» появится вкладка
-   **Q2 QidiBox**.
-
-Новая версия: поставьте новый .whl так же, он заменит старый. Orca снова спросит разрешения.
-
-**Архив zip:**
-
-1. В OrcaSlicer: «Помощь > Открыть папку слайсера». Распакуйте папку `qidi_box_sync` в `orca_plugins` внутри неё
-   (если папки `orca_plugins` нет — создайте): должно получиться `orca_plugins/qidi_box_sync/qidi_box_sync.py`.
-2. Перезапустите OrcaSlicer, откройте «Файл > Плагины» и отметьте QIDI Box Sync.
-3. Разрешите то, что спросит Orca, как выше.
-
-Новая версия: распакуйте её поверх старой папки.
-
-Папка слайсера, если Orca нет под рукой:
-
-| Система | Папка |
-|---|---|
-| Windows | `%APPDATA%\OrcaSlicer` |
-| macOS | `~/Library/Application Support/OrcaSlicer` |
-| Linux | `~/.config/OrcaSlicer` |
-| Linux, Flatpak | `~/.var/app/com.orcaslicer.OrcaSlicer/config/OrcaSlicer` |
+Новый .whl ставится так же и заменяет старый. Чтобы положить плагин руками, есть
+[qidi_box_sync.zip](https://github.com/desishe/qidi-box-sync/releases/latest/download/qidi_box_sync.zip) с
+INSTALL.txt внутри. Ставьте что-то одно, .whl или zip: Orca считает их двумя разными плагинами.
 
 ## Документация
 

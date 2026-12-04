@@ -21,40 +21,16 @@ Nothing goes to the printer by itself: every change is shown in a window first.
 
 ## Install
 
-The latest version, from [Releases](https://github.com/desishe/qidi-box-sync/releases/latest):
+The same on Windows, macOS and Linux:
 
-- [qidi_box_sync_any.whl](https://github.com/desishe/qidi-box-sync/releases/latest/download/qidi_box_sync_any.whl) —
-  the plugin as one file, installs from Orca itself;
-- [qidi_box_sync.zip](https://github.com/desishe/qidi-box-sync/releases/latest/download/qidi_box_sync.zip) — the same
-  plugin as a folder, to put in by hand.
+1. Download [qidi_box_sync_any.whl](https://github.com/desishe/qidi-box-sync/releases/latest/download/qidi_box_sync_any.whl),
+   the latest version ([all releases](https://github.com/desishe/qidi-box-sync/releases)).
+2. In OrcaSlicer: File > Plugins, the arrow of "Install plugin" > "Install local plugin", pick the file.
+3. Allow the permissions Orca asks for. The tab **Q2 QidiBox** appears next to Prepare, Preview, Device.
 
-Put in only one of the two: Orca counts the folder and the .whl as two plugins.
-
-**The .whl** — the same on Windows, macOS and Linux:
-
-1. In OrcaSlicer open File > Plugins.
-2. Open the arrow of "Install plugin", choose "Install local plugin" and pick the .whl file.
-3. Orca asks for permissions: allow them. The tab **Q2 QidiBox** appears next to Prepare, Preview, Device.
-
-A new version: install the new .whl the same way, it replaces the old one. Orca asks for the permissions again.
-
-**The zip:**
-
-1. In OrcaSlicer: Help > Show Configuration Folder. Unpack the folder `qidi_box_sync` into `orca_plugins` there
-   (create `orca_plugins` if there is none): you get `orca_plugins/qidi_box_sync/qidi_box_sync.py`.
-2. Restart OrcaSlicer, open File > Plugins and tick QIDI Box Sync.
-3. Allow the permissions, as above.
-
-A new version: unpack it over the old folder.
-
-The configuration folder, if Orca is not at hand:
-
-| System | Folder |
-|---|---|
-| Windows | `%APPDATA%\OrcaSlicer` |
-| macOS | `~/Library/Application Support/OrcaSlicer` |
-| Linux | `~/.config/OrcaSlicer` |
-| Linux, Flatpak | `~/.var/app/com.orcaslicer.OrcaSlicer/config/OrcaSlicer` |
+A newer .whl installs the same way and replaces the old one. To put the plugin in by hand there is
+[qidi_box_sync.zip](https://github.com/desishe/qidi-box-sync/releases/latest/download/qidi_box_sync.zip) with
+INSTALL.txt inside. Put in either the .whl or the zip, not both: Orca counts them as two plugins.
 
 ## Documentation
 
