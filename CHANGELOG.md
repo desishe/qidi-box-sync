@@ -3,7 +3,22 @@
 Versions: the plugin and Python use PEP 440 (`1.0.0b1`), git tags and releases — Semantic Versioning
 (`v1.0.0-beta.1`); both name the same version.
 
-## 1.0.0-beta.1 (1.0.0b1) — not released
+## 1.0.0 — 2026-12-04
+
+The first release, on GitHub Releases: the plugin as one file (`qidi_box_sync_any.whl`, installed from Orca itself on
+Windows, macOS and Linux) and as a folder (`qidi_box_sync.zip`).
+
+- Filament list: a profile with a temperature for each nozzle variant no longer stops the build ("could not convert
+  string to float").
+- Filament list: a renamed profile keeps its code, the printer gets the new name, as the help says.
+- Filament list: when the codes do not add up, the reason names the profile and says what to do.
+- macOS: the plugin waits until Orca closes its window before going on (Orca crashed when a profile was put into the
+  Box).
+- Fluidd patch: only box.js goes to the printer.
+- The plugin finds the Orca data folder from a wheel and from Orca Cloud too.
+- Docs: help by the tab sections, the Fluidd patch inside, Russian version, install on Windows, macOS and Linux.
+
+## 1.0.0-beta.1 (1.0.0b1) — given out as a zip, no release
 
 The first public beta. Before it the plugin was developed inside the author's QIDI Q2 project as 0.8.0.
 
