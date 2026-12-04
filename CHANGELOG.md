@@ -3,6 +3,12 @@
 Versions: the plugin and Python use PEP 440 (`1.0.0b1`), git tags and releases — Semantic Versioning
 (`v1.0.0-beta.1`); both name the same version.
 
+## 1.0.3 — 2026-12-04
+
+- Help: the Vendor field of a filament profile is required, without it the filament does not go to the printer (the
+  help only implied it).
+- Help: a screenshot of the profile name and the Vendor field in Orca, under the naming rules.
+
 ## 1.0.2 — 2026-12-04
 
 - The Russian translation is a text file next to the plugin (`locale/ru.json`): Orca Cloud's check could not read the
