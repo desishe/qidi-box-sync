@@ -1,5 +1,8 @@
-"""Packs the plugin to hand to other people: dist/qidi_box_sync-<version>.zip and
-dist/qidi_box_sync-<version>-py3-none-any.whl.
+"""Packs the plugin to hand to other people: dist/qidi_box_sync.zip and dist/qidi_box_sync_any.whl.
+
+The names carry no version: the release files keep the same names, so the links .../releases/latest/download/<name>
+always give the latest one, and Orca, which keys a local plugin by the file name, replaces the old version on install.
+_any is the "any system" mark Orca Cloud wants in the name; Orca builds the standard wheel name from METADATA itself.
 
     python -I -B pack.py
 
@@ -73,7 +76,7 @@ https://github.com/desishe/qidi-box-sync/blob/main/README.ru.md#установк
 
 
 def wheel(values):
-    """dist/qidi_box_sync-<version>-py3-none-any.whl; values — the plugin header values of build.meta().
+    """dist/qidi_box_sync_any.whl; values — the plugin header values of build.meta().
 
     Orca reads Name, Version, Summary and Author of METADATA and imports the package named after Name ("QIDI-Box-Sync"
     -> qidi_box_sync). RECORD lists every file with its hash, as in any wheel."""
@@ -101,7 +104,7 @@ def wheel(values):
         for name, data in files
     ]
     files.append((info + '/RECORD', ('\n'.join(record + [info + '/RECORD,,']) + '\n').encode('utf-8')))
-    path = os.path.join(build.ROOT, 'dist', 'qidi_box_sync-%s-py3-none-any.whl' % version)
+    path = os.path.join(build.ROOT, 'dist', 'qidi_box_sync_any.whl')
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
         for name, data in files:
             z.writestr(name, data)
@@ -112,7 +115,7 @@ def main():
     install.tested_build()
     values = build.meta()[1]
     version = values['version']
-    path = os.path.join(build.ROOT, 'dist', 'qidi_box_sync-%s.zip' % version)
+    path = os.path.join(build.ROOT, 'dist', 'qidi_box_sync.zip')
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
         for src, rel in install.plugin_files():
             z.write(src, 'qidi_box_sync/' + rel)

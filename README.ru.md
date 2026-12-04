@@ -22,10 +22,12 @@
 
 ## Установка
 
-Скачайте со страницы [Releases](https://github.com/desishe/qidi-box-sync/releases/latest):
+Последняя версия, со страницы [Releases](https://github.com/desishe/qidi-box-sync/releases/latest):
 
-- `qidi_box_sync-<версия>-py3-none-any.whl` — плагин одним файлом, ставится из самой Orca;
-- `qidi_box_sync-<версия>.zip` — тот же плагин папкой, чтобы положить руками.
+- [qidi_box_sync_any.whl](https://github.com/desishe/qidi-box-sync/releases/latest/download/qidi_box_sync_any.whl) —
+  плагин одним файлом, ставится из самой Orca;
+- [qidi_box_sync.zip](https://github.com/desishe/qidi-box-sync/releases/latest/download/qidi_box_sync.zip) — тот же
+  плагин папкой, чтобы положить руками.
 
 Ставьте что-то одно: папку и .whl Orca считает двумя разными плагинами.
 
@@ -36,8 +38,7 @@
 3. Orca спросит разрешения — разрешите. Рядом с «Подготовкой», «Предпросмотром», «Принтером» появится вкладка
    **Q2 QidiBox**.
 
-Новая версия: сначала удалите старую в «Файл > Плагины», потом поставьте новый .whl. Orca различает .whl по имени
-файла, и старая версия осталась бы вторым плагином.
+Новая версия: поставьте новый .whl так же, он заменит старый. Orca снова спросит разрешения.
 
 **Архив zip:**
 

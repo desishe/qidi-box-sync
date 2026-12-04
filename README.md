@@ -21,10 +21,12 @@ Nothing goes to the printer by itself: every change is shown in a window first.
 
 ## Install
 
-Download from [Releases](https://github.com/desishe/qidi-box-sync/releases/latest):
+The latest version, from [Releases](https://github.com/desishe/qidi-box-sync/releases/latest):
 
-- `qidi_box_sync-<version>-py3-none-any.whl` — the plugin as one file, installs from Orca itself;
-- `qidi_box_sync-<version>.zip` — the same plugin as a folder, to put in by hand.
+- [qidi_box_sync_any.whl](https://github.com/desishe/qidi-box-sync/releases/latest/download/qidi_box_sync_any.whl) —
+  the plugin as one file, installs from Orca itself;
+- [qidi_box_sync.zip](https://github.com/desishe/qidi-box-sync/releases/latest/download/qidi_box_sync.zip) — the same
+  plugin as a folder, to put in by hand.
 
 Put in only one of the two: Orca counts the folder and the .whl as two plugins.
 
@@ -34,8 +36,7 @@ Put in only one of the two: Orca counts the folder and the .whl as two plugins.
 2. Open the arrow of "Install plugin", choose "Install local plugin" and pick the .whl file.
 3. Orca asks for permissions: allow them. The tab **Q2 QidiBox** appears next to Prepare, Preview, Device.
 
-A new version: first remove the old one in File > Plugins, then install the new .whl. Orca keeps each .whl apart by
-its file name, so the old version would stay as a second plugin.
+A new version: install the new .whl the same way, it replaces the old one. Orca asks for the permissions again.
 
 **The zip:**
 
