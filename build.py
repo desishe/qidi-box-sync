@@ -3,8 +3,8 @@
     uv run build.py
 
 Orca loads a local plugin as one .py file, so the modules are joined: their relative imports are dropped, the others
-are gathered at the top. The Russian catalogue is compiled with Babel into dist/locale/, next to the plugin file as
-in the sources.
+are gathered at the top. The Russian catalogue goes as dist/locale/ru.json next to the plugin file (English text ->
+Russian, read by i18n.py).
 Checks before writing: no top-level name is defined in two modules, every text passed to _() has a translation, the
 result compiles.
 
@@ -14,21 +14,19 @@ Translations, the usual Babel workflow:
 then translate the new entries of locale/ru/LC_MESSAGES/qidi_box_sync.po."""
 
 import ast
-import io
 import json
 import os
 import sys
 import tomllib
 
 from babel.messages.extract import extract_from_dir
-from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PACKAGE = os.path.join(ROOT, 'src', 'qidi_box_sync')
 PO_RU = os.path.join(PACKAGE, 'locale', 'ru', 'LC_MESSAGES', 'qidi_box_sync.po')
 DIST = os.path.join(ROOT, 'dist', 'qidi_box_sync.py')
-MO_RU = os.path.join(ROOT, 'dist', 'locale', 'ru', 'LC_MESSAGES', 'qidi_box_sync.mo')
+JSON_RU = os.path.join(ROOT, 'dist', 'locale', 'ru.json')
 ORDER = [
     'i18n',
     'paths',
@@ -64,8 +62,9 @@ def meta() -> tuple[str, dict[str, str]]:
     return ast.get_docstring(ast.parse(read('__init__.py'))) or '', values
 
 
-def compiled_ru() -> tuple[bytes, list[str]]:
-    """(the compiled Russian catalogue, texts of the code without a translation)."""
+def compiled_ru() -> tuple[dict[str, str], list[str]]:
+    """(the Russian catalogue, English text -> Russian, texts of the code without a translation). Fuzzy entries are
+    left out, as gettext did."""
     with open(PO_RU, 'rb') as f:
         catalog = read_po(f, locale='ru')
     used = {
@@ -75,9 +74,8 @@ def compiled_ru() -> tuple[bytes, list[str]]:
         )
     }
     missing = sorted(m for m in used if not (catalog.get(m) and catalog.get(m).string))
-    buffer = io.BytesIO()
-    write_mo(buffer, catalog)
-    return buffer.getvalue(), missing
+    ru = {m.id: m.string for m in catalog if m.id and m.string and not m.fuzzy}
+    return ru, missing
 
 
 def top_level_names(tree: ast.Module) -> list[str]:
@@ -161,9 +159,10 @@ def main() -> None:
     os.makedirs(os.path.dirname(DIST), exist_ok=True)
     with open(DIST, 'w', encoding='utf-8', newline='\n') as f:
         f.write(text)
-    os.makedirs(os.path.dirname(MO_RU), exist_ok=True)
-    with open(MO_RU, 'wb') as f:
-        f.write(compiled_ru()[0])
+    os.makedirs(os.path.dirname(JSON_RU), exist_ok=True)
+    with open(JSON_RU, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(compiled_ru()[0], f, ensure_ascii=False, indent=0)
+        f.write('\n')
     print('built', os.path.relpath(DIST, ROOT), '-', len(text.split('\n')), 'lines')
 
 

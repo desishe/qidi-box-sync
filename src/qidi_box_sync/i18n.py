@@ -1,22 +1,22 @@
-"""Interface language: English in the code, Russian by gettext when Orca's language is Russian.
+"""Interface language: English in the code, Russian from the catalogue when Orca's language is Russian.
 
-The catalogue is locale/ru/LC_MESSAGES/qidi_box_sync.po; the build compiles it with Babel into a .mo of the same path
-next to the plugin file. The sources have no .mo: there the interface stays English."""
+The catalogue is locale/ru/LC_MESSAGES/qidi_box_sync.po; the build turns it into locale/ru.json next to the plugin file
+(English text -> Russian): plain text, which Orca Cloud's check reads, unlike a compiled .mo. The sources have no
+ru.json: there the interface stays English."""
 
-import gettext
+import json
 import os
 
 import orca
 
-DOMAIN = 'qidi_box_sync'
-LOCALE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'locale')
+RU_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'locale', 'ru.json')
 
 
 class Lang:
     """Orca's interface language. app_info() works only on the UI thread, so it is read there and remembered."""
 
     code = 'en'
-    _ru: gettext.NullTranslations | None = None
+    _ru: dict[str, str] | None = None
 
     @classmethod
     def remember(cls) -> None:
@@ -27,12 +27,16 @@ class Lang:
         cls.code = 'ru' if code.lower().startswith('ru') else 'en'
 
     @classmethod
-    def russian(cls) -> gettext.NullTranslations:
+    def russian(cls) -> dict[str, str]:
         if cls._ru is None:
-            cls._ru = gettext.translation(DOMAIN, localedir=LOCALE_DIR, languages=['ru'], fallback=True)
+            try:
+                with open(RU_FILE, encoding='utf-8') as f:
+                    cls._ru = json.load(f)
+            except FileNotFoundError:
+                cls._ru = {}
         return cls._ru
 
 
 def _(text: str) -> str:
     """Translation of an English interface text."""
-    return Lang.russian().gettext(text) if Lang.code == 'ru' else text
+    return Lang.russian().get(text, text) if Lang.code == 'ru' else text

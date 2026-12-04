@@ -34,7 +34,7 @@ def tested_build():
 def plugin_files():
     """(source, path inside the plugin folder) of everything the plugin needs: the built file, its translation and
     data/."""
-    pairs = [(build.DIST, 'qidi_box_sync.py'), (build.MO_RU, 'locale/ru/LC_MESSAGES/qidi_box_sync.mo')]
+    pairs = [(build.DIST, 'qidi_box_sync.py'), (build.JSON_RU, 'locale/ru.json')]
     pairs += [(os.path.join(DATA, f), 'data/' + f) for f in sorted(os.listdir(DATA))]
     pairs += [(os.path.join(FLUIDD, 'box.js'), 'data/fluidd/box.js')]
     pairs += [(src, 'data/moonraker/' + name) for name, src in MOONRAKER.items()]
@@ -43,8 +43,9 @@ def plugin_files():
 
 def main():
     tested_build()
-    # data/ anew: a file gone from the sources (an old picture, say) must not stay in the plugin
-    shutil.rmtree(os.path.join(TARGET, 'data'), ignore_errors=True)
+    # data/ and locale/ anew: a file gone from the sources (an old picture, the .mo of 1.0.1) must not stay
+    for folder in ('data', 'locale'):
+        shutil.rmtree(os.path.join(TARGET, folder), ignore_errors=True)
     for src, rel in plugin_files():
         dst = os.path.join(TARGET, *rel.split('/'))
         os.makedirs(os.path.dirname(dst), exist_ok=True)

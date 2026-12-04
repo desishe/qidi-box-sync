@@ -408,15 +408,14 @@ class FluiddTest(unittest.TestCase):
 
 class BuildTest(unittest.TestCase):
     def test_built_plugin_loads(self):
-        """The built file loads, and speaks Russian from the .mo next to it, as in the plugin folder."""
+        """The built file loads, and speaks Russian from locale/ru.json next to it, as in the plugin folder."""
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, '_built_plugin.py')
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(build.build())
-            mo = os.path.join(tmp, 'locale', 'ru', 'LC_MESSAGES', 'qidi_box_sync.mo')
-            os.makedirs(os.path.dirname(mo))
-            with open(mo, 'wb') as f:
-                f.write(build.compiled_ru()[0])
+            os.makedirs(os.path.join(tmp, 'locale'))
+            with open(os.path.join(tmp, 'locale', 'ru.json'), 'w', encoding='utf-8') as f:
+                json.dump(build.compiled_ru()[0], f, ensure_ascii=False)
             spec = importlib.util.spec_from_file_location('_built_plugin', path)
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
