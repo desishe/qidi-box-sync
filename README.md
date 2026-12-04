@@ -1,3 +1,5 @@
+English | [Русский](README.ru.md)
+
 # QIDI Box Sync
 
 An OrcaSlicer plugin for the QIDI Q2 with the QIDI Box. All of it is on the **Q2 QidiBox** tab of Orca.

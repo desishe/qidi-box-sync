@@ -1,3 +1,5 @@
+English | [Русский](ru/my-profiles.md)
+
 # My profiles
 
 A code links your profile to a spool in the Box. Name the profile "Vendor Filament": the first word is the vendor.

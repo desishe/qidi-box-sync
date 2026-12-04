@@ -1,3 +1,5 @@
+English | [Русский](ru/box-slots.md)
+
 # Box slots
 
 What is loaded and which of your profiles fits each spool. Orca's filament sync puts these profiles into the project

@@ -1,3 +1,5 @@
+English | [Русский](ru/fluidd-patch.md)
+
 # Fluidd patch
 
 Brings back to Fluidd the Box controls QIDI removed in firmware 01.01.03.04. How it works inside —

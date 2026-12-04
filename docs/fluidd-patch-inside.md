@@ -1,3 +1,5 @@
+English | [Русский](ru/fluidd-patch-inside.md)
+
 # Fluidd patch inside
 
 What the [Fluidd patch](fluidd-patch.md) changes on the printer and what it does in Fluidd. Firmware 01.01.03.04 of

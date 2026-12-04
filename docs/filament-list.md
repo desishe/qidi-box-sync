@@ -1,3 +1,5 @@
+English | [Русский](ru/filament-list.md)
+
 # Filament list on the printer
 
 Built from the QIDI Box list built into the printer and your filaments with their vendors. The printer screen and the
