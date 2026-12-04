@@ -30,7 +30,8 @@ PARENTS = os.path.join(HERE, 'data', 'orca_parents')  # Orca 2.5.2 system profil
 MIRROR = os.path.join(HERE, 'data', 'mirror')  # the author's filament profiles of Orca
 # the list made by tools/filament_export/export.py (now in to_delete/) and on the printer 26–27.11.2026: the reference
 PRINTER_BASE = os.path.join(HERE, 'data', 'filament-0.4.reference.json')
-ORCA_DATA = os.path.join(os.environ.get('APPDATA', ''), 'OrcaSlicer')
+# box_registry.json of Orca at the same time: the records of our filaments from that list, by code
+REGISTRY = os.path.join(HERE, 'data', 'box_registry.reference.json')
 
 
 def load(path):
@@ -106,11 +107,10 @@ class NameTest(unittest.TestCase):
         self.assertIn('empty', profile('PLASKO PLA Basic @Qidi Q2 0.4 nozzle', '').name_problem())
         self.assertIn('"Generic"', profile('PLASKO PLA Basic @Qidi Q2 0.4 nozzle', 'Generic').name_problem())
 
-    @unittest.skipUnless(os.path.exists(os.path.join(ORCA_DATA, 'box_registry.json')), 'no registry of Orca here')
     def test_misnamed_profile_keeps_its_record(self):
         """A misnamed profile is left out of the build, but the record of its code stays on the printer."""
         with tempfile.TemporaryDirectory() as orca_data:
-            shutil.copyfile(os.path.join(ORCA_DATA, 'box_registry.json'), os.path.join(orca_data, 'box_registry.json'))
+            shutil.copyfile(REGISTRY, os.path.join(orca_data, 'box_registry.json'))
             Paths.orca_data = orca_data
             printer_text = load(PRINTER_BASE)
             factory = json.loads(FilamentBase.factory_text())
@@ -177,11 +177,10 @@ class AssignedTest(unittest.TestCase):
 
 
 class FilamentBaseTest(unittest.TestCase):
-    @unittest.skipUnless(os.path.exists(os.path.join(ORCA_DATA, 'box_registry.json')), 'no registry of Orca here')
     def test_same_as_on_the_printer(self):
         """Our profiles give byte for byte the list export.py made and the printer has (mirror qidi_client/)."""
         with tempfile.TemporaryDirectory() as orca_data:
-            shutil.copyfile(os.path.join(ORCA_DATA, 'box_registry.json'), os.path.join(orca_data, 'box_registry.json'))
+            shutil.copyfile(REGISTRY, os.path.join(orca_data, 'box_registry.json'))
             Paths.orca_data = orca_data
             printer_text = load(PRINTER_BASE)
             factory = json.loads(FilamentBase.factory_text())

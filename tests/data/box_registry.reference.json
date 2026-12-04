@@ -1,0 +1,110 @@
+{
+  "Elegoo PLA Matte": {
+    "type": "PLA",
+    "filament_id": "QFD01",
+    "nozzle_temperature": [
+      190,
+      220
+    ],
+    "filament_vendor": "Elegoo",
+    "box_temperature_range_high": ["0"],
+    "box_temperature_range_low": ["0"],
+    "filament_is_support": "0",
+    "chamber_temperatures": "0",
+    "filament_dev_ams_drying_ams_limitations": [
+      "1"
+    ],
+    "filament_dev_ams_drying_temperature": [
+      "45",
+      "45"
+    ],
+    "filament_dev_ams_drying_time": [
+      "12",
+      "12"
+    ],
+    "filament_dev_ams_drying_heat_distortion_temperature": [
+      "45"
+    ],
+    "filament_dev_drying_cooling_temperature": [
+      "45"
+    ],
+    "filament_dev_chamber_drying_bed_temperature": [
+      "70"
+    ],
+    "filament_dev_chamber_drying_time": [
+      "12.0"
+    ]
+  },
+  "PLASKO PETG Basic": {
+    "type": "PETG",
+    "filament_id": "QFD02",
+    "nozzle_temperature": [
+      220,
+      250
+    ],
+    "filament_vendor": "PLASKO",
+    "box_temperature_range_high": ["45"],
+    "box_temperature_range_low": ["0"],
+    "filament_is_support": "0",
+    "chamber_temperatures": "0",
+    "filament_dev_ams_drying_ams_limitations": [
+      "1"
+    ],
+    "filament_dev_ams_drying_temperature": [
+      "65",
+      "65"
+    ],
+    "filament_dev_ams_drying_time": [
+      "12",
+      "12"
+    ],
+    "filament_dev_ams_drying_heat_distortion_temperature": [
+      "75"
+    ],
+    "filament_dev_drying_cooling_temperature": [
+      "55"
+    ],
+    "filament_dev_chamber_drying_bed_temperature": [
+      "80"
+    ],
+    "filament_dev_chamber_drying_time": [
+      "12.0"
+    ]
+  },
+  "U3PRINT ABS GeF": {
+    "type": "ABS",
+    "filament_id": "QFD03",
+    "nozzle_temperature": [
+      240,
+      255
+    ],
+    "filament_vendor": "U3PRINT",
+    "box_temperature_range_high": ["45"],
+    "box_temperature_range_low": ["0"],
+    "filament_is_support": "0",
+    "chamber_temperatures": "55",
+    "filament_dev_ams_drying_ams_limitations": [
+      "1"
+    ],
+    "filament_dev_ams_drying_temperature": [
+      "65",
+      "65"
+    ],
+    "filament_dev_ams_drying_time": [
+      "12",
+      "12"
+    ],
+    "filament_dev_ams_drying_heat_distortion_temperature": [
+      "90"
+    ],
+    "filament_dev_drying_cooling_temperature": [
+      "75"
+    ],
+    "filament_dev_chamber_drying_bed_temperature": [
+      "90"
+    ],
+    "filament_dev_chamber_drying_time": [
+      "12.0"
+    ]
+  }
+}
