@@ -3,7 +3,8 @@
     uv run build.py
 
 Orca loads a local plugin as one .py file, so the modules are joined: their relative imports are dropped, the others
-are gathered at the top, and the Russian catalogue is compiled with Babel and put in as base64 (i18n.MO_RU).
+are gathered at the top. The Russian catalogue is compiled with Babel into dist/locale/, next to the plugin file as
+in the sources.
 Checks before writing: no top-level name is defined in two modules, every text passed to _() has a translation, the
 result compiles.
 
@@ -13,7 +14,6 @@ Translations, the usual Babel workflow:
 then translate the new entries of locale/ru/LC_MESSAGES/qidi_box_sync.po."""
 
 import ast
-import base64
 import io
 import json
 import os
@@ -28,6 +28,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 PACKAGE = os.path.join(ROOT, 'src', 'qidi_box_sync')
 PO_RU = os.path.join(PACKAGE, 'locale', 'ru', 'LC_MESSAGES', 'qidi_box_sync.po')
 DIST = os.path.join(ROOT, 'dist', 'qidi_box_sync.py')
+MO_RU = os.path.join(ROOT, 'dist', 'locale', 'ru', 'LC_MESSAGES', 'qidi_box_sync.mo')
 ORDER = [
     'i18n',
     'paths',
@@ -63,8 +64,8 @@ def meta() -> tuple[str, dict[str, str]]:
     return ast.get_docstring(ast.parse(read('__init__.py'))) or '', values
 
 
-def compiled_ru() -> tuple[str, list[str]]:
-    """(base64 of the compiled Russian catalogue, texts of the code without a translation)."""
+def compiled_ru() -> tuple[bytes, list[str]]:
+    """(the compiled Russian catalogue, texts of the code without a translation)."""
     with open(PO_RU, 'rb') as f:
         catalog = read_po(f, locale='ru')
     used = {
@@ -76,7 +77,7 @@ def compiled_ru() -> tuple[str, list[str]]:
     missing = sorted(m for m in used if not (catalog.get(m) and catalog.get(m).string))
     buffer = io.BytesIO()
     write_mo(buffer, catalog)
-    return base64.b64encode(buffer.getvalue()).decode('ascii'), missing
+    return buffer.getvalue(), missing
 
 
 def top_level_names(tree: ast.Module) -> list[str]:
@@ -113,7 +114,7 @@ def split_module(name: str) -> tuple[list[str], str, list[str], str]:
 def build() -> str:
     """The plugin file text. Raises SystemExit with the problems found."""
     doc, values = meta()
-    mo_ru, missing = compiled_ru()
+    missing = compiled_ru()[1]
     problems = []
     if missing:
         problems.append('no translation in ru.po:\n  ' + '\n  '.join(missing))
@@ -127,11 +128,6 @@ def build() -> str:
                 problems.append(f'{n} is defined in {owner[n]} and in {name}')
             owner.setdefault(n, name)
         imports += [i for i in mod_imports if i not in imports]
-        if name == 'i18n':
-            marker = 'MO_RU: str | None = None'
-            if marker not in body:
-                problems.append('i18n has no line ' + marker)
-            body = body.replace(marker, f'MO_RU: str | None = {mo_ru!r}')
         parts.append(f'# --- {name}: {first_line}\n\n{body}')
     if problems:
         sys.exit('build failed:\n' + '\n'.join(problems))
@@ -165,6 +161,9 @@ def main() -> None:
     os.makedirs(os.path.dirname(DIST), exist_ok=True)
     with open(DIST, 'w', encoding='utf-8', newline='\n') as f:
         f.write(text)
+    os.makedirs(os.path.dirname(MO_RU), exist_ok=True)
+    with open(MO_RU, 'wb') as f:
+        f.write(compiled_ru()[0])
     print('built', os.path.relpath(DIST, ROOT), '-', len(text.split('\n')), 'lines')
 
 

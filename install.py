@@ -32,8 +32,9 @@ def tested_build():
 
 
 def plugin_files():
-    """(source, path inside the plugin folder) of everything the plugin needs: the built file and data/."""
-    pairs = [(build.DIST, 'qidi_box_sync.py')]
+    """(source, path inside the plugin folder) of everything the plugin needs: the built file, its translation and
+    data/."""
+    pairs = [(build.DIST, 'qidi_box_sync.py'), (build.MO_RU, 'locale/ru/LC_MESSAGES/qidi_box_sync.mo')]
     pairs += [(os.path.join(DATA, f), 'data/' + f) for f in sorted(os.listdir(DATA))]
     pairs += [(os.path.join(FLUIDD, 'box.js'), 'data/fluidd/box.js')]
     pairs += [(src, 'data/moonraker/' + name) for name, src in MOONRAKER.items()]

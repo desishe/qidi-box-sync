@@ -1,18 +1,15 @@
 """Interface language: English in the code, Russian by gettext when Orca's language is Russian.
 
-The catalogue is locale/ru/LC_MESSAGES/qidi_box_sync.po; the build compiles it with Babel and puts the .mo into the
-plugin file (MO_RU), since Orca loads the plugin as one file."""
+The catalogue is locale/ru/LC_MESSAGES/qidi_box_sync.po; the build compiles it with Babel into a .mo of the same path
+next to the plugin file. The sources have no .mo: there the interface stays English."""
 
-import base64
 import gettext
-import io
 import os
 
 import orca
 
 DOMAIN = 'qidi_box_sync'
 LOCALE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'locale')
-MO_RU: str | None = None  # base64 of the compiled Russian catalogue, set by the build
 
 
 class Lang:
@@ -32,10 +29,7 @@ class Lang:
     @classmethod
     def russian(cls) -> gettext.NullTranslations:
         if cls._ru is None:
-            if MO_RU:
-                cls._ru = gettext.GNUTranslations(io.BytesIO(base64.b64decode(MO_RU)))
-            else:
-                cls._ru = gettext.translation(DOMAIN, localedir=LOCALE_DIR, languages=['ru'], fallback=True)
+            cls._ru = gettext.translation(DOMAIN, localedir=LOCALE_DIR, languages=['ru'], fallback=True)
         return cls._ru
 
 

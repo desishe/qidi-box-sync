@@ -6,11 +6,12 @@ _any is the "any system" mark Orca Cloud wants in the name; Orca builds the stan
 
     uv run python -B pack.py
 
-The zip: the folder qidi_box_sync/ as Orca wants it in orca_plugins/ (the built file and data/), plus the license,
+The zip: the folder qidi_box_sync/ as Orca wants it in orca_plugins/ (the built file, locale/, data/), plus the license,
 the notices and INSTALL.txt with how to put it in. Same files as install.py puts into Orca.
 
 The wheel: for Orca Cloud, which takes one file only. Orca unpacks a wheel into a folder and imports its package, so
-the package qidi_box_sync/ holds the built file as __init__.py and data/ next to it, as in the plugin folder."""
+the package qidi_box_sync/ holds the built file as __init__.py and locale/, data/ next to it, as in the plugin
+folder."""
 
 import base64
 import hashlib
