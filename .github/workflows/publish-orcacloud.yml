@@ -1,0 +1,60 @@
+name: Publish to Orca Cloud
+
+# A published GitHub release puts its qidi_box_sync_any.whl on Orca Cloud: the very file people download from the
+# release, so the release is created with its files. The tag (v1.0.1) becomes the version, the release notes the
+# changelog. No secrets: GitHub signs a short-lived token (OIDC), and Orca Cloud trusts this repository, connected in
+# the plugin's GitHub publishing. The workflow follows Orca Cloud's guide: https://cloud.orcaslicer.com/wiki/#publish-from-github
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  PLUGIN_FILES: "qidi_box_sync_any.whl"
+  # The release workflow URL of the plugin, from its GitHub publishing on Orca Cloud
+  PUBLISH_URL: "https://api.orcaslicer.com/api/v1/plugin-publish/plugins/596c5daf-7fea-4b3f-8bc5-953a9b3a46c3/releases"
+
+jobs:
+  publish:
+    # a beta (pre-release) stays on GitHub: Orca Cloud gives every version to all its users
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the plugin from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern "$PLUGIN_FILES"
+
+      - name: Publish release to Orca Cloud
+        run: |
+          set -euo pipefail
+          oidc_token="$(curl -sS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=orcacloud" | jq -r .value)"
+          version="${GITHUB_REF_NAME#v}"
+          changelog="$(jq -r '.release.body // ""' "$GITHUB_EVENT_PATH" | head -c 4000)"
+          metadata="$(jq -cn --arg version "$version" --arg changelog "$changelog" \
+            '{version: $version} + (if $changelog == "" then {} else {changelog: $changelog} end)')"
+          args=(-F "metadata=$metadata")
+          shopt -s nullglob
+          for file in $PLUGIN_FILES; do
+            args+=(-F "files=@$file")
+          done
+          if [ "${#args[@]}" -eq 1 ]; then
+            echo "No plugin files matched: $PLUGIN_FILES" >&2
+            exit 1
+          fi
+          status="$(curl -sS -o response.json -w '%{http_code}' \
+            -H "Authorization: Bearer $oidc_token" \
+            "${args[@]}" \
+            "$PUBLISH_URL")"
+          if [ "$status" != "201" ]; then
+            echo "Publish failed with HTTP $status" >&2
+            jq -c '.error // .' response.json >&2 || true
+            exit 1
+          fi
+          # the response holds check results meant only for the author (the run log is public): print just the outcome
+          jq -c --arg status "$status" '{status: $status, version, level: .security.level}' response.json
