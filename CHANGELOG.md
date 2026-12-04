@@ -3,6 +3,15 @@
 Versions: the plugin and Python use PEP 440 (`1.0.0b1`), git tags and releases — Semantic Versioning
 (`v1.0.0-beta.1`); both name the same version.
 
+## 1.0.1 — 2026-12-04
+
+The plugin is on Orca Cloud: subscribe to it in OrcaSlicer, File > Plugins (on Windows and Linux the menu ≡ next to
+File), Browse plugins. Each GitHub release now goes to Orca Cloud by itself.
+
+- The Russian translation comes as a file next to the plugin (`locale/`), not encoded inside its code.
+- Install: Plugins is under the menu ≡ next to File on Windows and Linux, File > Plugins only on macOS (README and
+  INSTALL.txt said File > Plugins everywhere).
+
 ## 1.0.0 — 2026-12-04
 
 The first release, on GitHub Releases: the plugin as one file (`qidi_box_sync_any.whl`, installed from Orca itself on
