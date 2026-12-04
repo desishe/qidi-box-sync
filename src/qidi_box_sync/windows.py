@@ -310,11 +310,12 @@ def naming_html():
         _('A profile can be renamed: its code stays, the printer gets the new name with the next upload.'),
     )
     return (
-        '<section class="hs naming" id="help-naming"><h4>%s</h4><div class="scheme">%s</div><ul>%s</ul></section>'
+        '<section class="hs naming" id="help-naming"><h4>%s</h4><div class="scheme">%s</div><ul>%s</ul>%s</section>'
         % (
             html.escape(_('How to name a filament profile')),
             scheme,
             ''.join('<li>%s</li>' % html.escape(x) for x in notes),
+            picture('help_naming.webp'),
         )
     )
 

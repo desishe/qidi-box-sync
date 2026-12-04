@@ -19,6 +19,8 @@ and press **Write codes**.
 - The printer screen splits the name at the first space: "Elegoo" is the vendor, "PLA Matte" is the filament.
 - A profile can be renamed: its code stays, the printer gets the new name with the next upload.
 
+![The name and the Vendor field of a filament profile](../src/qidi_box_sync/data/help_naming.webp)
+
 ## What to choose in "Code"
 
 - "new own code" — a filament that is not in the printer's list.
