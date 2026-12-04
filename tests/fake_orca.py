@@ -20,9 +20,20 @@ class FakePreset:
 
 
 def serialize(value):
-    """Orca's opt_serialize: vectors joined by ';', strings quoted when they need it (escape_strings_cstyle)."""
+    """Orca's opt_serialize: number vectors joined by ',', string vectors by ';', strings quoted when they need it
+    (escape_strings_cstyle)."""
     if not isinstance(value, list):
         return str(value)
+
+    def number(s):
+        try:
+            float(s)
+        except ValueError:
+            return False
+        return True
+
+    if value and all(number(s) for s in value):
+        return ','.join(str(s) for s in value)
 
     def one(s):
         s = str(s)

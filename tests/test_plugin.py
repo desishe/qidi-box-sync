@@ -220,6 +220,21 @@ class FilamentBaseTest(unittest.TestCase):
                 self.assertEqual(FilamentBase.changes(printer_text, built.text), ([], gone, []))
                 self.assertEqual(built.registry_text, registry_text)
 
+    def test_profile_with_nozzle_variants(self):
+        """A profile with a temperature for each nozzle variant ("230,230,..." from Orca) goes into the list by the
+        first one."""
+        config = {
+            'filament_notes': ['box_code:'],
+            'filament_vendor': ['Elegoo'],
+            'filament_type': ['PLA'],
+            'nozzle_temperature_initial_layer': ['230'] * 6,
+        }
+        profile = Profile(fake_orca.FakePreset('Elegoo PLA Matte @Qidi Q2 0.4 nozzle', config, user=True))
+        self.assertEqual(profile.preset.config_value('nozzle_temperature_initial_layer'), '230,230,230,230,230,230')
+        factory_text = FilamentBase.factory_text()
+        built = FilamentBase.build([profile], factory_text, '{\n}\n', set(json.loads(factory_text)))
+        self.assertEqual(json.loads(built.text)['Elegoo PLA Matte']['nozzle_temperature'][1], 240)
+
 
 FACTORY_INDEX = os.path.join(HERE, 'data', 'fluidd', 'index.factory.html')  # ~/fluidd/index.html of 01.01.03.04
 

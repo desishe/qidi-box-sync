@@ -143,7 +143,8 @@ class FilamentBase:
                 'code': code or None,
                 'vendor': p.value('filament_vendor'),
                 'type': p.value('filament_type'),
-                'first': int(float(p.value('nozzle_temperature_initial_layer'))),
+                # numbers Orca joins by ',': a profile with nozzle variants has one value for each
+                'first': int(float(p.value('nozzle_temperature_initial_layer').split(',')[0])),
             }
             if p.base in ours and ours[p.base] != rec:
                 raise ValueError(_('%s: the profiles of different printers differ') % p.base)
