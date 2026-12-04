@@ -1,0 +1,5 @@
+# LF everywhere: the plugin runs on Windows, macOS and Linux and puts files on the printer (Linux).
+* text=auto eol=lf
+# Moonraker's metadata.py: the factory copy is QIDI's file byte for byte (CRLF), the plugin knows it by MD5 and puts it
+# back on removal; ours is compared with the copy on the printers. Both stay as they are.
+moonraker/** -text
