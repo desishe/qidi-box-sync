@@ -12,11 +12,11 @@ import orca
 
 from .filament_base import RAPIDO, FactorySelection, FilamentBase, vendor_of
 from .i18n import _
-from .matching import ProfileMatcher
+from .matching import ProfileMatcher, orca_material_type
 from .notes import OUR_LETTER, base_name_of, escape, norm_colour, with_code, with_variant
 from .orca_app import OrcaApp
 from .paths import Paths, read_json
-from .printer import FIRMWARE, FLUIDD_LINK, LINK, LINK_CFG, LINK_CFG_DIR, link_cfg_text
+from .printer import FLUIDD_LINK, LINK, LINK_CFG, LINK_CFG_DIR, link_cfg_text
 from .windows import Window, para, pre, warn
 
 Result = collections.namedtuple('Result', 'text level')  # level: 'quiet' — show nothing, 'info', 'error'
@@ -39,11 +39,11 @@ class SlotSync:
     applied = 0
 
     @classmethod
-    def run(cls, auto=False, use_slot_link=False):
+    def run(cls, auto=False, use_slot_link=False, direct=False):
         """auto — right after Orca's sync: quiet unless the project looks like that sync's result."""
         cls.applied = 0
         quiet_or_error = 'quiet' if auto else 'error'
-        bad = OrcaApp.not_q2()
+        bad = OrcaApp.unsupported_model()
         if bad:
             return Result(bad, quiet_or_error)
         printer = OrcaApp.printer()
@@ -57,39 +57,43 @@ class SlotSync:
         matcher = ProfileMatcher.for_printer()
         current = OrcaApp.project_filaments()
         colours = [norm_colour(c) for c in OrcaApp.project_values('filament_colour')]
-        types = [str(v).strip().strip('"').upper() for v in OrcaApp.project_values('filament_type')]
+        if direct:
+            return cls.apply_box_profiles(slots, matcher, current, colours)
+        project_types = [str(value).strip().strip('"').upper() for value in OrcaApp.project_values('filament_type')]
+        types = [orca_material_type(material) for material in project_types]
         like = [
-            [s for s in slots if s['present'] and norm_colour(s['color']) == c and s['type'].upper() == ft]
+            [
+                s
+                for s in slots
+                if s['present'] and c and ft and norm_colour(s['color']) == c and orca_material_type(s['type']) == ft
+            ]
             for c, ft in zip(colours, types, strict=False)
         ]
-        if auto and (len(like) != len(current) or not all(like)):
+        # Orca may keep project filaments that were not part of the sync.
+        if auto and not any(like[:len(current)]):
             return Result(_('The project does not look like a filament sync result, left alone.'), 'quiet')
 
+        if not auto and not any(like) and any(slot['present'] for slot in slots):
+            return Result(cls.colour_sync_hint(), 'info')
+
         rows, plan, matched = [], [], []
-        turned_off = False  # a slot without a profile for want of one turned on, not for one code in several profiles
         used = set()  # slots already given to a filament of the project
         for i, now in enumerate(current):
-            # slots of the same colour and type cannot be told apart: Orca's sync puts the slots into the project in
-            # their order, so they are given in that order too, each to one filament
             found = [s for s in (like[i] if i < len(like) else []) if s['label'] not in used]
+            materials = {(s['code'], s['type'], s['vendor'], s['name']) for s in found}
+            if len(materials) > 1 or (use_slot_link and len(found) > 1):
+                rows.append(cls.ambiguous_row(i + 1, now, found, matcher, use_slot_link))
+                continue
             target = None
             if found:
                 s = found[0]
                 used.add(s['label'])
                 target, how = matcher.find(s)
-                turned_off |= target is None and not any(p.code == s['code'] for p in matcher.profiles)
                 # the list in the window: the profile of the project first, then the profile of the slot and its
                 # variants; a variant already in the project (put there by hand) stays chosen
-                variants = [
-                    p.name
-                    for p in matcher.profiles
-                    if target and p.is_variant and p.code == s['code'] and p.base == base_name_of(target)
-                ]
-                related = [target] + variants if target else []
+                related = cls.related_profiles(matcher, s, target)
                 options = [now] + [n for n in related if n != now] if target else []
                 pick = now if now in related else target
-                if len({x['code'] for x in found}) > 1:
-                    how += ' · ' + _('the slot by order among %s') % ', '.join(x['label'] for x in found)
                 rows.append(
                     (
                         '%d ← %s  %s' % (i + 1, s['label'], s['code']),
@@ -107,52 +111,156 @@ class SlotSync:
                     matched.append((i + 1, pick, s))
                 target = pick
             else:
-                turned_off = True
-                how = _('slot not found')
                 rows.append(
                     (
                         '%d' % (i + 1),
-                        '#' + (colours[i] if i < len(colours) else ''),
+                        '',
                         '',
                         now,
-                        how,
+                        _('slot not found'),
                         True,
                         [],
                         now,
-                        None,
+                        '',
                     )
                 )
             if target and target != now:
                 plan.append((i + 1, target))
-        bad = any(r[5] for r in rows)
-        # a list with a choice: the button shows it even when nothing changes
+        if auto:
+            if not plan:
+                return Result(_('Nothing to change.'), 'quiet')
+        else:
+            plan = cls.review(rows, plan, current, colours)
+            if isinstance(plan, Result):
+                return plan
+
+        if use_slot_link:
+            picked = dict(plan)
+            return cls.slot_link([(n, picked[n], slot) for n, _name, slot in matched if n in picked])
+        return cls.apply_profiles(plan, auto)
+
+    @classmethod
+    def apply_box_profiles(cls, slots, matcher, current, colours):
+        """Review each physical slot at its own position in the project."""
+        slots_by_number = {4 * slot['box'] + slot['slot'] + 1: slot for slot in slots}
+        row_count = max(len(current), max(slots_by_number, default=0))
+        mixed = OrcaApp.project_values('filament_is_mixed')
+        rows = []
+        matched = {}
+        different_colours = []
+        for index in range(row_count):
+            number = index + 1
+            now = current[index] if index < len(current) else ''
+            slot = slots_by_number.get(number)
+            if slot is None:
+                rows.append((str(number), '', '', now or '—', _('slot not found'), True, [], now, ''))
+                continue
+            label = '%d ← %s' % (number, slot['label'])
+            if not slot['present']:
+                reason = _('slot sensor unavailable') if slot['present'] is None else _('empty')
+                rows.append((label, '', '', now or '—', reason, slot['present'] is None, [], now, ''))
+                continue
+
+            target, reason = matcher.find(slot, allow_generic=False)
+            slot_colour = norm_colour(slot['color'])
+            swatch = '#' + slot_colour if slot_colour else ''
+            label += '  ' + slot['code']
+            printer_material = '%s %s' % (slot['vendor'], slot['name'])
+            if index >= len(current):
+                reason = _('No material at this position in Orca')
+            elif index < len(mixed) and str(mixed[index]).lower() in ('1', 'true'):
+                reason = _('Mixed material in Orca')
+            elif target:
+                related = cls.related_profiles(matcher, slot, target)
+                pick = now if now in related else target
+                matched[number] = pick
+                if index < len(colours) and slot_colour != colours[index]:
+                    different_colours.append(str(number))
+                rows.append((
+                    label, swatch, printer_material, pick, reason, False,
+                    list(dict.fromkeys([now, *related])), now, target,
+                ))
+                continue
+            rows.append((label, swatch, printer_material, now or target or '—', reason, True, [], now, ''))
+
+        notes = []
+        if different_colours:
+            notes.append(
+                _('Orca does not let the plugin set project colours. Filaments with a different Box colour: %s.')
+                % ', '.join(different_colours)
+            )
+        hint = _('Choose a profile for each filament: the one marked "now" leaves it as it is. Colours stay as they are.')
+        picks = Window.plan(rows, ' '.join([hint, *notes]), project_colours=colours)
+        if picks is None:
+            return Result(_('Cancelled.'), 'quiet')
+
+        plan = cls.picked_profiles(rows, current, picks)
+        changed = dict(plan)
+        unchanged = [
+            _('Filament %d already uses %s.') % (n, name)
+            for n, name in sorted(matched.items())
+            if n not in changed and current[n - 1] == name
+        ]
+        result = cls.apply_profiles(plan, auto=False) if plan else Result(_('Nothing to change.'), 'info')
+        report = [*unchanged, *notes]
+        if plan or not report:
+            report.insert(0, result.text)
+        message = '\n'.join(report)
+        return Result(message, result.level)
+
+    @staticmethod
+    def related_profiles(matcher, slot, target):
+        if not target:
+            return []
+        return [target] + [
+            p.name
+            for p in matcher.profiles
+            if p.is_variant and p.code == slot['code'] and p.base == base_name_of(target)
+            and matcher.type_matches(p, slot)
+        ]
+
+    @staticmethod
+    def colour_sync_hint():
+        return _(
+            'To copy Box colours, use Orca’s filament sync in Prepare. '
+            'QIDI Box Sync then applies the matching profiles automatically.'
+        )
+
+    @classmethod
+    def review(cls, rows, plan, current, colours):
         choices = any(len(r[6]) > 1 for r in rows)
-        if not plan and not bad and (auto or not choices):
-            return Result(_('Nothing to change.'), 'quiet' if auto else 'info')
-        # the window shows a slot without a profile even when nothing changes: the person has to fix it
+        bad = any(r[5] for r in rows)
+        if not plan and not bad and not choices:
+            return Result(_('Nothing to change.'), 'info')
         note = (
             _('Choose a profile for each filament: the one marked "now" leaves it as it is. Colours stay as they are.')
             if choices
             else _('Nothing to change.')
         )
         if bad:
-            note += ' ' + _('Red: no profile for the slot, the reason is under "Found by".')
-        if turned_off:
-            note += ' ' + _(
-                'A profile not turned on in Orca: turn it on with "Add/Remove filament" in the filament list.'
-            )
-        picks = Window.plan(rows, note)
+            note += ' ' + _('Rows in red require attention. See "Found by" before applying.')
+        if any(row[4] == _('slot not found') for row in rows):
+            note += ' ' + cls.colour_sync_hint()
+        picks = Window.plan(rows, note, project_colours=colours)
         if picks is None or not choices:
             return Result(_('Cancelled.') if choices else _('Nothing to change.'), 'quiet')
-        # the profiles chosen in the window, those that differ from the project
-        plan = [(n, name) for n, name in sorted(picks.items()) if name and name != current[n - 1]]
-        picked = dict(plan)
-        matched = [(n, picked[n], s) for n, _target, s in matched if n in picked]
+        plan = cls.picked_profiles(rows, current, picks)
         if not plan:
             return Result(_('Nothing to change.'), 'info')
-        if use_slot_link:
-            return cls.slot_link(matched)
+        return plan
 
+    @staticmethod
+    def picked_profiles(rows, current, picks):
+        # the profiles chosen in the window, those that differ from the project
+        plan = []
+        for n, choice in sorted(picks.items()):
+            if not 1 <= n <= len(current) or choice not in rows[n - 1][6] or choice == current[n - 1]:
+                continue
+            plan.append((n, choice))
+        return plan
+
+    @classmethod
+    def apply_profiles(cls, plan, auto):
         report = []
         cls.ignore_until = time.time() + 5
         for number, name in plan:
@@ -166,6 +274,34 @@ class SlotSync:
             return Result('\n'.join(report), 'error')
         # after the auto-run the result is visible in the slots
         return Result('\n'.join(report), 'quiet' if auto else 'info')
+
+    @staticmethod
+    def ambiguous_row(number, now, slots, matcher, use_slot_link):
+        labels = ', '.join(s['label'] for s in slots)
+        candidates = []
+        details = []
+        for slot in slots:
+            profile, reason = matcher.find(slot)
+            details.append(
+                '%s: %s %s (%s) — %s' % (slot['label'], slot['vendor'], slot['name'], slot['code'], profile or reason)
+            )
+            if profile and not use_slot_link:
+                candidates.append(profile)
+        reason = (
+            _('Several slots share this colour and material family. Choose a profile manually or keep the current one.')
+            if candidates else _('Several slots match. The plugin cannot select a profile automatically.')
+        )
+        return (
+            f'{number} ← {labels}',
+            '#' + norm_colour(slots[0]['color']),
+            '\n'.join(details),
+            now,
+            reason,
+            True,
+            list(dict.fromkeys([now, *candidates])),
+            now,
+            '',
+        )
 
     @staticmethod
     def slot_link(matched):
@@ -193,7 +329,7 @@ class BaseUpload:
     @classmethod
     def ready(cls):
         """(printer, the text of its list) when a change of the list can go ahead, else a Result why not."""
-        bad = OrcaApp.not_q2()
+        bad = OrcaApp.unsupported_model()
         if bad:
             return Result(bad, 'error')
         printer = OrcaApp.printer()
@@ -292,7 +428,7 @@ class BaseUpload:
                 'The printer gets the filament list of firmware %s as QIDI made it (%d filaments). Your filaments '
                 'leave it; their codes stay taken in the registry, the profiles do not change.'
             )
-            % (FIRMWARE, len(factory))
+            % (printer.expected_firmware, len(factory))
         )
         changes = cls.changes_html(old_text, factory_text)
         body += changes
@@ -361,7 +497,7 @@ class BaseUpload:
                         _('If Klipper does not start with the file, the plugin deletes it and restarts Klipper.'),
                     )
                 ),
-                pre('printer_data/config/%s/%s\n\n%s' % (LINK_CFG_DIR, LINK_CFG, link_cfg_text(links))),
+                pre('printer_data/config/%s/%s\n\n%s' % (LINK_CFG_DIR, LINK_CFG, link_cfg_text(links, printer.home))),
             )
         )
         # measured: 330 plus a line per item; the filament list item takes two
@@ -513,7 +649,7 @@ class CodeEditor:
     filament 1 gets its profile back at the end."""
 
     def __init__(self):
-        self.error = OrcaApp.not_q2()  # the codes live in Orca's profiles: no printer needed
+        self.error = OrcaApp.unsupported_model()  # the codes live in Orca's profiles: no printer needed
         self.users = sorted((p for p in OrcaApp.compatible_profiles() if p.is_user), key=lambda p: p.name)
         factory = read_json(Paths.factory())
         registry_path = Paths.registry()

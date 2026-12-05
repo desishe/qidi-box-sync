@@ -4,7 +4,7 @@ import orca
 
 from .i18n import _
 from .notes import CODE_LINE_RE, CODE_RE, VARIANT_LINE_RE, base_name_of, first_value, unescape
-from .printer import Printer
+from .printer import PRINTER_FIRMWARE, Printer
 
 
 class Profile:
@@ -115,21 +115,25 @@ class OrcaApp:
     @staticmethod
     def printer():
         """The printer of the connection selected in Orca (print_host)."""
-        return Printer.from_host(orca.host.preset_bundle().current_printer_preset().config_value('print_host'))
+        preset = orca.host.preset_bundle().current_printer_preset()
+        return Printer.from_host(preset.config_value('print_host'), first_value(preset.config_value('printer_model')))
 
     @staticmethod
-    def not_q2():
-        """A message when the printer selected in Orca is not a QIDI Q2 (printer_model of its profile), else None."""
-        printer = orca.host.preset_bundle().current_printer_preset()
-        model = first_value(printer.config_value('printer_model'))
-        if model == 'Qidi Q2':
+    def unsupported_model():
+        preset = orca.host.preset_bundle().current_printer_preset()
+        model = first_value(preset.config_value('printer_model'))
+        if model in PRINTER_FIRMWARE:
             return None
-        return _('The plugin works only with QIDI Q2, the printer selected in Orca is "%s".') % (model or printer.name)
+        return _('Choose a QIDI Q2 or QIDI Plus 5 profile in Orca. Selected printer: %s.') % (model or preset.name)
 
     @staticmethod
     def set_filament(number, name):
         """Puts a profile into project filament number (from 1), as a pick in the sidebar does."""
         orca.host.preset.filament.begin_update(number, preset_name=name).commit()
+        active = OrcaApp.project_filaments()
+        actual = active[number - 1] if 1 <= number <= len(active) else _('profile missing')
+        if actual != name:
+            raise RuntimeError(_('Orca reports the active profile as %s') % actual)
 
     @staticmethod
     def write_notes(number, name, serialized):

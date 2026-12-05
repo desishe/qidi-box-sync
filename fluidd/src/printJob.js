@@ -58,7 +58,7 @@ export function analyzeFile( filename, meta ){
             } );
             // Старт: BOX_PRINT_START заправляет слот value_t<EXTRUDER>, без EXTRUDER - value_t0 (gcode_macro.cfg, PRINT_START);
             // без PRINT_START Box на старте ничего не заправляет
-            const start = head.match( /^PRINT_START\b(.*)$/im );
+            const start = head.match( /^(?:BOX_PRINT_START|PRINT_START)\b(.*)$/im );
             if( start ){
                 const m = start[1].match( /\bEXTRUDER=(\d+)/i );
                 result.start = m ? parseInt( m[1], 10 ) : 0;

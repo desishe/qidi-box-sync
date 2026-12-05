@@ -7,6 +7,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)  # tools/orca_box_sync
@@ -24,7 +25,8 @@ from qidi_box_sync.matching import ProfileMatcher
 from qidi_box_sync.notes import CODE_LINE_RE, escape, unescape, with_code, with_variant
 from qidi_box_sync.orca_app import OrcaApp, Profile
 from qidi_box_sync.paths import Paths
-from qidi_box_sync.printer import FIRMWARE, Printer, link_cfg_text
+from qidi_box_sync.printer import FIRMWARE, PLUS5_MODEL, Printer, link_cfg_text
+from qidi_box_sync.tab import TabState
 from qidi_box_sync.windows import Window
 
 PARENTS = os.path.join(HERE, 'data', 'orca_parents')  # Orca 2.5.2 system profiles the mirror profiles inherit
@@ -162,8 +164,47 @@ class FirmwareTest(unittest.TestCase):
         self.assertIsNone(printer.firmware())
         self.assertIsNotNone(printer.unsupported())
 
+    def test_plus5_firmware_matches_only_the_selected_model(self):
+        class FakePrinter(Printer):
+            def request(self, path, *args, **kwargs):
+                if path == '/printer/info':
+                    return b'{"result":{"state":"ready"}}'
+                return b'{"result":{"agents":[{"name":"QD_PLUS5","version":"01.01.02.02"}]}}'
+
+        status = FakePrinter('1.2.3.4', PLUS5_MODEL).status()
+        self.assertEqual(status['firmware'], {'version': '01.01.02.02', 'ok': True})
+        self.assertIsNone(status['problem'])
+        self.assertIsNotNone(FakePrinter('1.2.3.4').status()['problem'])
+
 
 class AssignedTest(unittest.TestCase):
+    def test_nonconsecutive_boxes_and_missing_sensors(self):
+        box = {'box_count': 2, 'box0_is_online': 1, 'box3_is_online': 1}
+        box['box3_filament_info_3_filament_id'] = 'QFA02'
+
+        class FakePrinter(Printer):
+            def request(self, path):
+                assert path == '/printer/objects/list'
+                return b'{"result":{"objects":["box_stepper slot0","box_stepper slot15"]}}'
+
+            def query(self, objects):
+                self.queried = objects
+                return {
+                    'multi_color_controller': {'box': box},
+                    'box_stepper slot0': {'runout_button': 1},
+                    'box_stepper slot15': {'runout_button': 0},
+                }
+
+        printer = FakePrinter('1.2.3.4', PLUS5_MODEL)
+        slots = {s['label']: s for s in printer.slots()}
+        self.assertIn('box_stepper%20slot15=runout_button', printer.queried)
+        self.assertNotIn('box_stepper%20slot12=', printer.queried)
+        self.assertEqual(list(slots), ['1A', '1B', '1C', '1D', '4A', '4B', '4C', '4D'])
+        self.assertIs(slots['1A']['present'], False)
+        self.assertIsNone(slots['4A']['present'])
+        self.assertIs(slots['4D']['present'], True)
+        self.assertEqual(printer.assigned()['QFA02']['slots'], ['4D'])
+
     def test_slots_and_external_spool(self):
         box = {'box_count': 1, 'box0_is_online': 1}
         for k, (code, name) in enumerate((('QFD02', 'PETG Basic'), ('QFD02', 'PETG Basic'), ('QFD01', ''), ('', ''))):
@@ -393,7 +434,9 @@ class VariantTest(unittest.TestCase):
         self.assertIsNone(profile)
         self.assertIn('only variants have this code', why)
         # a variant of a QIDI filament without a main profile of yours: the system profile of the code
-        qidi = Profile(fake_orca.FakePreset('QIDI PLA Basic @Qidi Q2 0.4 nozzle', system=True))
+        qidi = Profile(
+            fake_orca.FakePreset('QIDI PLA Basic @Qidi Q2 0.4 nozzle', {'filament_type': ['PLA']}, system=True)
+        )
         mine = user_profile('QIDI PLA Basic', 'box_code: QFA00\nbox_variant: yes')
         codes = {'QFA00': {'profile': 'QIDI PLA Basic'}}
         self.assertEqual(ProfileMatcher([qidi, mine], codes).find({'code': 'QFA00', 'type': 'PLA'})[0], qidi.name)
@@ -414,13 +457,13 @@ class VariantTest(unittest.TestCase):
         printer = type('FakePrinter', (), {'problem': lambda self: None, 'slots': lambda self: [slot]})()
         now, plans, picks, put = [], [], {}, []
         for owner, name, value in (
-            (OrcaApp, 'not_q2', lambda: None),
+            (OrcaApp, 'unsupported_model', lambda: None),
             (OrcaApp, 'printer', lambda: printer),
             (OrcaApp, 'project_filaments', lambda: list(now)),
             (OrcaApp, 'project_values', lambda key: ['#FF88FF'] if key == 'filament_colour' else ['ABS']),
             (OrcaApp, 'set_filament', lambda number, name: put.append((number, name))),
             (ProfileMatcher, 'for_printer', lambda: ProfileMatcher(self.profiles + [small], {})),
-            (Window, 'plan', lambda rows, note: plans.append(rows) or dict(picks)),
+            (Window, 'plan', lambda rows, note, **kwargs: plans.append(rows) or dict(picks)),
         ):
             self.addCleanup(setattr, owner, name, getattr(owner, name))
             setattr(owner, name, staticmethod(value))
@@ -448,7 +491,7 @@ class VariantTest(unittest.TestCase):
         for name, value in (
             ('profiles', lambda: profiles),
             ('compatible_profiles', lambda: profiles),
-            ('not_q2', lambda: None),
+            ('unsupported_model', lambda: None),
             ('project_filaments', lambda: [self.abs.name]),
             ('select_filament', lambda n, name: None),
             ('write_notes', lambda n, name, serialized: written.update({name: unescape(serialized)})),
@@ -511,11 +554,19 @@ FACTORY_INDEX = os.path.join(HERE, 'data', 'fluidd', 'index.factory.html')  # ~/
 
 
 class MatcherTest(unittest.TestCase):
+    def test_wrong_material_with_the_right_code_is_rejected(self):
+        preset = user_profile('Brand PETG', 'box_code: QFD01', 'PETG')
+        slot = {'label': '1A', 'code': 'QFD01', 'type': 'ABS'}
+        self.assertEqual(
+            ProfileMatcher([preset], {}).find(slot),
+            (None, 'Profile %s uses PETG, but slot 1A reports ABS.' % preset.name),
+        )
+
     def test_hidden_system_profile(self):
         """A system profile not turned on in Orca is never put into the project: the slot is left alone, with why."""
 
         def system(name, visible=True):
-            return Profile(fake_orca.FakePreset(name, system=True, visible=visible))
+            return Profile(fake_orca.FakePreset(name, {'filament_type': ['PLA']}, system=True, visible=visible))
 
         codes = {'QFA00': {'profile': 'QIDI PLA Basic'}}
         slot = {'code': 'QFA00', 'type': 'PLA'}
@@ -526,6 +577,171 @@ class MatcherTest(unittest.TestCase):
         self.assertIn('QIDI PLA Basic is not turned on in Orca', how)
         matcher = ProfileMatcher([system('QIDI PLA Basic @Qidi Q2 0.4 nozzle'), generic], codes)
         self.assertEqual(matcher.find(slot), ('QIDI PLA Basic @Qidi Q2 0.4 nozzle', 'by material code'))
+
+
+class SyncRegressionTest(unittest.TestCase):
+    def test_refresh_slots_reads_new_material_and_colour_without_loading_other_panels(self):
+        asa = user_profile('QIDI ASA', 'box_code: QFB01', 'ASA')
+        abs_rapido = user_profile('QIDI ABS Rapido', 'box_code: QFB54', 'ABS')
+        printer = Mock(ip='printer.local')
+        printer.status.return_value = {'online': True, 'firmware': {'ok': True}, 'problem': None}
+        slot = dict(present=True, label='1B', code='QFB01', type='ASA', color='#FF362D', vendor='QIDI', name='ASA')
+        printer.slots.side_effect = [
+            [slot],
+            [dict(slot, code='QFB54', type='ABS', color='#294FFF', name='ABS Rapido')],
+        ]
+        with (
+            patch.object(OrcaApp, 'unsupported_model', return_value=None),
+            patch.object(OrcaApp, 'printer', return_value=printer),
+            patch.object(ProfileMatcher, 'for_printer', return_value=ProfileMatcher([asa, abs_rapido], {})),
+        ):
+            first = TabState.collect(slots_only=True)['slots'][0]
+            second = TabState.collect(slots_only=True)['slots'][0]
+        self.assertEqual((first['profile'], first['color']), (asa.name, '#FF362D'))
+        self.assertEqual((second['profile'], second['color']), (abs_rapido.name, '#294FFF'))
+        printer.assigned.assert_not_called()
+
+    def test_filament_assignment_requires_orca_to_report_the_new_profile(self):
+        filament = Mock()
+        with (
+            patch.object(sys.modules['orca'].host, 'preset', Mock(filament=filament), create=True),
+            patch.object(OrcaApp, 'project_filaments', side_effect=[['Generic ABS'], ['QIDI ABS Rapido']]),
+        ):
+            with self.assertRaisesRegex(RuntimeError, 'Generic ABS'):
+                OrcaApp.set_filament(1, 'QIDI ABS Rapido')
+            OrcaApp.set_filament(1, 'QIDI ABS Rapido')
+        self.assertEqual(filament.begin_update.return_value.commit.call_count, 2)
+
+    def test_two_identical_spools_with_stale_project_colours(self):
+        asa = user_profile('QIDI ASA', 'box_code: QFB01', 'ASA')
+        current = ['Generic ABS', asa.name, asa.name, 'Generic ABS']
+        colours = ['#000000', '#000000', '#00FF00', '#000000']
+        types = ['ABS', 'ASA', 'ASA', 'ABS']
+        slot = dict(present=True, label='1B', box=0, slot=1, code='QFB01', type='ASA',
+                    color='#FF0000', vendor='QIDI', name='ASA')
+        slots = [slot, dict(slot, label='1C', slot=2), dict(slot, label='1D', slot=3, present=None)]
+        printer = type('FakePrinter', (), {'problem': lambda self: None, 'slots': lambda self: slots})()
+
+        with (
+            patch.object(OrcaApp, 'unsupported_model', return_value=None),
+            patch.object(OrcaApp, 'printer', return_value=printer),
+            patch.object(OrcaApp, 'project_filaments', return_value=current),
+            patch.object(
+                OrcaApp, 'project_values', side_effect=lambda key: colours if key == 'filament_colour' else types
+            ),
+            patch.object(OrcaApp, 'set_filament') as apply,
+            patch.object(ProfileMatcher, 'for_printer', return_value=ProfileMatcher([asa], {})),
+            patch.object(Window, 'plan') as dialog,
+            patch.object(SlotSync, 'ignore_until', 0),
+        ):
+            SlotSync.run(auto=True)
+            self.assertIn('copy Box colours', SlotSync.run().text)
+            dialog.assert_not_called()
+            apply.assert_not_called()
+
+            current[1:3] = ['Generic ASA', 'Generic ASA']
+            dialog.return_value = None
+            self.assertEqual(SlotSync.run(direct=True).text, 'Cancelled.')
+            apply.assert_not_called()
+            rows, note = dialog.call_args.args
+            self.assertEqual([row[0].split()[2] for row in rows[1:3]], ['1B', '1C'])
+            self.assertEqual([row[1] for row in rows], ['', '#FF0000', '#FF0000', ''])
+            self.assertEqual(dialog.call_args.kwargs['project_colours'], ['000000', '000000', '00FF00', '000000'])
+            self.assertIn('Filaments with a different Box colour: 2, 3.', note)
+
+            dialog.return_value = {2: asa.name, 3: 'Generic ASA'}
+            SlotSync.run(direct=True)
+            apply.assert_called_once_with(2, asa.name)
+            apply.reset_mock()
+
+            dialog.return_value = {2: asa.name, 3: asa.name}
+            result = SlotSync.run(direct=True)
+            self.assertIn('Filaments with a different Box colour: 2, 3.', result.text)
+            self.assertEqual([entry.args for entry in apply.call_args_list], [(2, asa.name), (3, asa.name)])
+            apply.reset_mock()
+            dialog.reset_mock()
+
+            # Orca's own sync populates the project colours before the plugin runs.
+            colours[1:3] = ['#FF0000', '#FF0000']
+            self.assertEqual(SlotSync.run(auto=True).level, 'quiet')
+            self.assertEqual([entry.args for entry in apply.call_args_list], [(2, asa.name), (3, asa.name)])
+            dialog.assert_not_called()
+
+    def test_box_preview_preserves_slot_numbers_across_material_types_and_boxes(self):
+        asa = user_profile('QIDI ASA', 'box_code: QFB01', 'ASA')
+        abs_rapido = user_profile('QIDI ABS Rapido', 'box_code: QFB54', 'ABS')
+        current = [abs_rapido.name, asa.name, asa.name, abs_rapido.name]
+        colours = ['060606', 'FF6677', 'BD8330', '060606']
+        slot_b = dict(present=True, label='1B', box=0, slot=1, code='QFB01',
+                      type='ASA', color='#58F900', vendor='QIDI', name='ASA')
+        slot_c = dict(slot_b, label='1C', slot=2, code='QFB54', type='ABS',
+                      color='#99DDFF', name='ABS Rapido')
+        slots = [
+            dict(slot_b, label='2B', box=1),
+            slot_c,
+            dict(slot_b, label='1A', slot=0, present=False),
+            slot_b,
+            dict(slot_b, label='1D', slot=3, present=False),
+        ]
+        with (
+            patch.object(OrcaApp, 'project_values', return_value=[]),
+            patch.object(OrcaApp, 'set_filament') as apply,
+            patch.object(Window, 'plan', return_value={2: asa.name, 3: abs_rapido.name, 6: asa.name}) as dialog,
+            patch.object(SlotSync, 'ignore_until', 0),
+            patch.object(SlotSync, 'applied', 0),
+        ):
+            matcher = ProfileMatcher([asa, abs_rapido], {})
+            SlotSync.apply_box_profiles(slots, matcher, current, colours)
+        rows, _ = dialog.call_args.args
+        self.assertEqual(
+            [row[0].split('  ')[0] for row in rows],
+            ['1 ← 1A', '2 ← 1B', '3 ← 1C', '4 ← 1D', '5', '6 ← 2B'],
+        )
+        self.assertEqual([row[1] for row in rows], ['', '#58F900', '#99DDFF', '', '', '#58F900'])
+        self.assertEqual(rows[0][3:5], (abs_rapido.name, 'empty'))
+        self.assertEqual(rows[5][4], 'No material at this position in Orca')
+        apply.assert_called_once_with(3, abs_rapido.name)
+
+    def test_normalized_orca_type_and_ambiguous_slots(self):
+        current = 'Generic PETG'
+        cf = user_profile('Brand PETG-CF', 'box_code: QFD01', 'PETG-CF')
+        plain = user_profile('Brand PETG', 'box_code: QFD02', 'PETG')
+        slots = [dict(present=True, label='1A', code='QFD01', type='PETG-CF', color='#000000', vendor='Brand', name='CF')]
+        printer = type('FakePrinter', (), {'problem': lambda self: None, 'slots': lambda self: slots})()
+
+        with (
+            patch.object(OrcaApp, 'unsupported_model', return_value=None),
+            patch.object(OrcaApp, 'printer', return_value=printer),
+            patch.object(OrcaApp, 'project_filaments', return_value=[current]),
+            patch.object(
+                OrcaApp, 'project_values', side_effect=lambda key: ['#000000' if key == 'filament_colour' else 'PETG']
+            ),
+            patch.object(OrcaApp, 'set_filament') as apply,
+            patch.object(ProfileMatcher, 'for_printer', return_value=ProfileMatcher([cf, plain], {})),
+            patch.object(Window, 'plan', side_effect=lambda rows, note, **kwargs: {1: rows[0][3]}) as dialog,
+            patch.object(SlotSync, 'ignore_until', 0),
+        ):
+            SlotSync.run(auto=True)
+            apply.assert_called_once_with(1, cf.name)
+            apply.reset_mock()
+
+            slots.append(dict(slots[0], label='4D', code='QFD02', type='PETG', name='Plain'))
+            for _ in range(2):
+                dialog.reset_mock()
+                SlotSync.run(auto=True)
+                dialog.assert_not_called()
+                SlotSync.run()
+                row = dialog.call_args.args[0][0]
+                self.assertEqual(row[3], current)
+                self.assertEqual(set(row[6]), {current, cf.name, plain.name})
+                self.assertIn('1A', row[2])
+                self.assertIn('4D', row[2])
+                slots.reverse()
+            apply.assert_not_called()
+            dialog.side_effect = None
+            dialog.return_value = {1: plain.name}
+            SlotSync.run()
+            apply.assert_called_once_with(1, plain.name)
 
 
 class FluiddTest(unittest.TestCase):
@@ -588,24 +804,33 @@ class FluiddTest(unittest.TestCase):
     def test_link_file(self):
         """The helper file for the filament list link stays as shown to the author; more links, more commands."""
         self.assertEqual(
-            link_cfg_text(['.qidi_filaments']),
+            link_cfg_text(['.qidi_filaments'], '/home/mks'),
             '# Written by the OrcaSlicer plugin QIDI Box Sync to make the .qidi_filaments link; it deletes this file '
             'right after.\n[gcode_shell_command QIDI_BOX_SYNC_LINK]\ncommand: ln -sn '
             '/home/mks/QIDI_Client/resource/filament_config /home/mks/printer_data/config/.qidi_filaments\n'
             'timeout: 5\nverbose: False\n',
         )
-        two = link_cfg_text(['.qidi_fluidd', '.qidi_filaments'])
+        two = link_cfg_text(['.qidi_fluidd', '.qidi_filaments'], '/home/mks')
         self.assertIn('[gcode_shell_command QIDI_BOX_SYNC_LINK]\ncommand: ln -sn /home/mks/fluidd ', two)
         self.assertIn('[gcode_shell_command QIDI_BOX_SYNC_LINK_2]\ncommand: ln -sn /home/mks/QIDI_Client/', two)
 
     def test_copy_file(self):
         """Moonraker's metadata.py is replaced by a shell command, only over the factory file or one of ours."""
-        text = copy_cfg_text('metadata.py')
+        text = copy_cfg_text('metadata.py', '/home/mks')
         self.assertIn('cp /home/mks/printer_data/config/.qidi_box_sync/metadata.py metadata.py', text)
         self.assertIn("grep -q 'by the QIDI Box Sync project' metadata.py", text)
         self.assertIn('fea5d8481843b83a44d7d3a4d289052d  metadata.py', text)
         self.assertIn('verbose: True', text)
         self.assertNotIn(';', text.split('command: ')[1])  # Klipper's config takes " ;" for a comment
+
+    def test_plus5_helper_paths(self):
+        printer = Printer('1.2.3.4', PLUS5_MODEL)
+        links = link_cfg_text(['.qidi_fluidd', '.qidi_filaments'], printer.home)
+        self.assertIn('ln -sn /home/qidi/fluidd /home/qidi/printer_data/config/.qidi_fluidd', links)
+        self.assertIn('/home/qidi/QIDI_Client/resource/filament_config', links)
+        copy = copy_cfg_text('metadata.factory', printer.home)
+        self.assertIn('cd /home/qidi/moonraker/moonraker/components/file_manager', copy)
+        self.assertIn('cp /home/qidi/printer_data/config/.qidi_box_sync/metadata.factory metadata.py', copy)
 
 
 class BuildTest(unittest.TestCase):

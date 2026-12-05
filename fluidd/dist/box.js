@@ -1360,7 +1360,7 @@
         head.replace(/^SAVE_VARIABLE VARIABLE=value_t(\d+) VALUE=['"]+slot(\d+)['"]+/gim, (line, t, slot) => {
           result.fixed[parseInt(t, 10)] = parseInt(slot, 10);
         });
-        const start2 = head.match(/^PRINT_START\b(.*)$/im);
+        const start2 = head.match(/^(?:BOX_PRINT_START|PRINT_START)\b(.*)$/im);
         if (start2) {
           const m2 = start2[1].match(/\bEXTRUDER=(\d+)/i);
           result.start = m2 ? parseInt(m2[1], 10) : 0;

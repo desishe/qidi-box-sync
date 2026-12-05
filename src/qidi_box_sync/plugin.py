@@ -45,12 +45,13 @@ class Work:
 
         def run():
             try:
-                result = job()
-            except Exception as e:  # noqa: BLE001 - the plugin boundary: the error goes to the user, not into Orca
-                result = Result(_('Error: %s') % e, 'error')
+                try:
+                    result = job()
+                except Exception as e:  # noqa: BLE001 - report the job error to the user
+                    result = Result(_('Error: %s') % e, 'error')
+                done(result)
             finally:
                 cls.running = False
-            done(result)
 
         threading.Thread(target=run, daemon=True).start()
         return True
@@ -148,7 +149,8 @@ if PagesBase is not None:
             cmd = data.get('cmd')
             jobs = {
                 'refresh': lambda: None,
-                'sync': lambda: SlotSync.run(),
+                'refresh_slots': lambda: None,
+                'sync': lambda: SlotSync.run(direct=True),
                 'codes': lambda: self._codes(data.get('codes')),
                 'upload': BaseUpload.run,
                 'restore': BaseUpload.restore_factory,
@@ -160,7 +162,8 @@ if PagesBase is not None:
                 return
             # a long step of the job (the printer setup) says on the tab what it is doing
             Progress.show = lambda text: self.post_message({'type': 'progress', 'text': text})
-            if not Work.later(jobs[cmd], self._done):
+            slots_only = cmd in ('refresh_slots', 'sync')
+            if not Work.later(jobs[cmd], lambda result: self._done(result, slots_only=slots_only)):
                 self.post_message(
                     {
                         'type': 'notice',
@@ -182,12 +185,12 @@ if PagesBase is not None:
             editor = CodeEditor()
             return Result(editor.error, 'error') if editor.error else editor.write(choices)
 
-        def _done(self, result):
+        def _done(self, result, *, slots_only=False):
             try:
-                state = TabState.collect()
+                state = TabState.collect(slots_only=slots_only)
             except Exception as e:  # noqa: BLE001 - the plugin boundary: the error goes to the tab, not into Orca
                 state = {'error': _('Error: %s') % e}
-            state['type'] = 'state'
+            state['type'] = 'slots_state' if slots_only else 'state'
             if result is not None and result.level != 'quiet':
                 state['result'] = {'text': result.text, 'level': result.level}
             self.post_message(state)
@@ -200,7 +203,7 @@ class QidiBoxSync(orca.base):
         # load. Asked on a request instead, Orca denies the request and grants that one path only, a prompt for each.
         # Another printer chosen later is asked for on its requests until the next load.
         try:
-            ip = '' if OrcaApp.not_q2() else OrcaApp.printer().ip
+            ip = '' if OrcaApp.unsupported_model() else OrcaApp.printer().ip
         except Exception:  # noqa: BLE001 - no presets to read at load: the prompts on the requests stay
             ip = ''
         orca.request_permissions(threading=True, network=['http://%s' % ip] if ip else [])
