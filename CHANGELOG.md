@@ -3,6 +3,16 @@
 Versions: the plugin and Python use PEP 440 (`1.0.0b1`), git tags and releases — Semantic Versioning
 (`v1.0.0-beta.1`); both name the same version.
 
+## 1.0.7
+
+- QIDI Plus 5 on firmware 01.01.02.02 (from the work of pron82): the printer is known by its Orca profile
+  (`Qidi X-Plus 5`), the firmware by its screen program; the links and the Fluidd patch work in its home folder
+  `/home/qidi`. Its built-in filament list is the same as on the Q2 01.01.03.04.
+- Box slots: up to four boxes, also not in a row (boxes 1 and 4).
+- Box slots: "Refresh" next to "Put into the project" reads the slots alone, the other sections stay as they are.
+- Fluidd patch: the print window finds the start filament in `BOX_PRINT_START` too (the start G-code of the Plus 5
+  has no `PRINT_START`).
+
 ## 1.0.6 — 2026-12-05
 
 - Variants: My profiles has a "Main" column. Profiles of one filament with one code are orange until the main one is
