@@ -40,27 +40,6 @@ msgstr "по типу материала"
 msgid "slot not found"
 msgstr "слот не найден"
 
-msgid "No slot matches the project colour and material. Choose a loaded slot or keep this profile."
-msgstr "Нет слота с таким цветом и материалом. Выберите загруженный слот или оставьте текущий профиль."
-
-msgid "Choosing a Box slot here applies its profile to the project. Assign the physical slot when starting the print."
-msgstr "Здесь выбор слота задаёт профиль в проекте. Физический отсек указывается при запуске печати."
-
-msgid "slot sensor unavailable"
-msgstr "нет данных датчика слота"
-
-msgid "Profile %s uses %s, but slot %s reports %s."
-msgstr "Профиль %s настроен на %s, а слот %s сообщает тип %s."
-
-msgid "Rows in red require attention. See \"Found by\" before applying."
-msgstr "Перед применением проверьте красные строки и пояснения в колонке «Как найден»."
-
-msgid "Several slots share this colour and material family. Choose a profile manually or keep the current one."
-msgstr "У нескольких слотов совпадают цвет и семейство материала. Выберите профиль вручную или оставьте текущий."
-
-msgid "Several slots match. The plugin cannot select a profile automatically."
-msgstr "Подходят несколько слотов. Плагин не может выбрать профиль автоматически."
-
 msgid "ambiguous: %s"
 msgstr "неоднозначно: %s"
 
@@ -79,8 +58,8 @@ msgstr "Отменено."
 msgid "The project does not look like a filament sync result, left alone."
 msgstr "Проект не похож на итог синхронизации, не трогаю."
 
-msgid "Choose a QIDI Q2 or QIDI Plus 5 profile in Orca. Selected printer: %s."
-msgstr "Выберите в Orca профиль QIDI Q2 или QIDI Plus 5. Сейчас выбран принтер «%s»."
+msgid "The plugin works only with QIDI Q2 and QIDI Plus 5, the printer selected in Orca is \"%s\"."
+msgstr "Плагин работает только с QIDI Q2 и QIDI Plus 5, а в Orca выбран принтер «%s»."
 
 msgid "the printer in Orca has no network address: set it in the printer connection settings"
 msgstr "у принтера в Orca не задан сетевой адрес: укажите его в настройках подключения принтера"
@@ -93,27 +72,6 @@ msgstr "Пластик %d: %s"
 
 msgid "Filament %d: could not set %s (%s)"
 msgstr "Пластик %d: не удалось поставить %s (%s)"
-
-msgid "Filament %d already uses %s."
-msgstr "У материала %d уже выбран профиль %s."
-
-msgid "Orca colour"
-msgstr "Цвет в Orca"
-
-msgid "Box colour"
-msgstr "Цвет в Box"
-
-msgid "No material at this position in Orca"
-msgstr "В Orca нет материала на этой позиции"
-
-msgid "Mixed material in Orca"
-msgstr "В Orca на этой позиции смешанный материал"
-
-msgid "Orca reports the active profile as %s"
-msgstr "Orca показывает активный профиль «%s»"
-
-msgid "profile missing"
-msgstr "профиль отсутствует"
 
 msgid "Error: %s"
 msgstr "Ошибка: %s"
@@ -307,35 +265,11 @@ msgstr "Читаю принтер…"
 msgid "Box slots"
 msgstr "Слоты Box"
 
-msgid "Apply profiles to the project from the spools currently loaded in the Box."
-msgstr "Применить к материалам проекта профили катушек, которые сейчас загружены в Box."
+msgid "What is loaded and which of your profiles fits each spool. Orca's filament sync puts these profiles into the project by itself; the button does the same right now."
+msgstr "Что заправлено и какой ваш профиль подходит к каждой катушке. Штатная синхронизация Orca ставит эти профили в проект сама; кнопка делает то же прямо сейчас."
 
 msgid "Put into the project"
 msgstr "Поставить в проект"
-
-msgid "Applies filament profiles to the project using the material codes reported by the Box."
-msgstr "Применяет профили материалов к проекту по кодам, которые сообщает Box."
-
-msgid "Select your connected QIDI Q2 or Plus 5 in Prepare."
-msgstr "Выберите подключённый QIDI Q2 или Plus 5 в разделе «Подготовка»."
-
-msgid "Press \"Put into the project\" in \"Box slots\"."
-msgstr "Нажмите «Поставить в проект» в разделе «Слоты Box»."
-
-msgid "Review the suggested profiles and press \"Apply\"."
-msgstr "Проверьте предложенные профили и нажмите «Применить»."
-
-msgid "The rows follow the Box slot numbers, including empty slots."
-msgstr "Строки идут по номерам отсеков Box, включая пустые."
-
-msgid "Orca does not let the plugin set project colours. Filaments with a different Box colour: %s."
-msgstr "Orca не даёт плагину менять цвета проекта. Цвет катушки отличается у материалов %s."
-
-msgid "Could not assign Box slots automatically: %s."
-msgstr "Не удалось автоматически подобрать материалы проекта для отсеков Box: %s."
-
-msgid "To copy Box colours, use Orca’s filament sync in Prepare. QIDI Box Sync then applies the matching profiles automatically."
-msgstr "Чтобы перенести цвета катушек, нажмите кнопку синхронизации материалов в «Подготовке». QIDI Box Sync автоматически подставит подходящие профили."
 
 msgid "Slot"
 msgstr "Слот"
@@ -602,14 +536,14 @@ msgstr "к списку пластиков — чтобы отправлять �
 msgid "to Fluidd: to put in the Box card and the print window"
 msgstr "к Fluidd — чтобы установить карточку Box и окно печати"
 
-msgid "\"Fluidd patch\" brings back to Fluidd the Box controls QIDI removed in firmware %s."
-msgstr "«Fluidd patch» возвращает во Fluidd управление Box, которое QIDI убрала в прошивке %s."
+msgid "\"Fluidd patch\" brings back to Fluidd the Box controls QIDI removed."
+msgstr "«Fluidd patch» возвращает во Fluidd управление Box, которое QIDI убрала."
 
 msgid "A firmware update removes the patch. Install it again when the plugin supports the new firmware."
 msgstr "После обновления прошивки патч пропадёт. Установите его снова, когда плагин будет поддерживать новую прошивку."
 
-msgid "Brings back to Fluidd the Box controls QIDI removed in firmware %s."
-msgstr "Возвращает во Fluidd управление Box, которое QIDI убрала в прошивке %s."
+msgid "Brings back to Fluidd the Box controls QIDI removed."
+msgstr "Возвращает во Fluidd управление Box, которое QIDI убрала."
 
 msgid "Fluidd and Moonraker will be as they came from the factory: the Box card and the slot choice at printing leave Fluidd."
 msgstr "Fluidd и Moonraker станут такими, какими были с завода: карточка Box и выбор слотов при печати из Fluidd уйдут."
@@ -752,14 +686,8 @@ msgstr "панели Fluidd"
 msgid "In \"Filament list on the printer\" press \"Upload to the printer\" (the first time \"Connect\" comes first), then \"Reboot\": the printer screen and the Box see the new list only after a reboot. If you pressed \"Later\", reboot the printer yourself when it is idle."
 msgstr "В «Списке пластиков на принтере» нажмите «Отправить на принтер» (в первый раз сначала «Подключить»), потом «Перезагрузить»: экран принтера и Box увидят новый список только после перезагрузки. Если нажали «Позже», перезагрузите принтер сами, когда он свободен."
 
-msgid "Supported firmware: QIDI Q2 %s and QIDI Plus 5 %s. OrcaSlicer 2.5.2 or newer is required."
-msgstr "Поддерживаемые прошивки: QIDI Q2 %s и QIDI Plus 5 %s. Нужен OrcaSlicer 2.5.2 или новее."
-
-msgid "Brings back the Box controls in Fluidd."
-msgstr "Возвращает управление QIDI Box во Fluidd."
-
-msgid "\"Fluidd patch\" brings back the Box controls in Fluidd."
-msgstr "«Fluidd patch» возвращает управление QIDI Box во Fluidd."
+msgid "The plugin works only with the QIDI Q2 on firmware %s, the QIDI Plus 5 on firmware %s and OrcaSlicer 2.5.2 or newer."
+msgstr "Плагин работает только с QIDI Q2 на прошивке %s, QIDI Plus 5 на прошивке %s и OrcaSlicer 2.5.2 или новее."
 
 msgid "Nothing goes to the printer by itself: the plugin first shows in a window what changes."
 msgstr "Сам по себе плагин ничего на принтер не пишет: сначала он показывает в окне, что изменится."
@@ -803,8 +731,8 @@ msgstr "— уже стоит"
 msgid "How to bring the Box slots into the project"
 msgstr "Как подтянуть слоты Box в проект"
 
-msgid "Your Q2 is added and connected in Orca, its profile is chosen on Prepare."
-msgstr "В Orca добавлен и подключён ваш Q2, на «Подготовке» выбран его профиль."
+msgid "Your printer is added and connected in Orca, its profile is chosen on Prepare."
+msgstr "В Orca добавлен и подключён ваш принтер, на «Подготовке» выбран его профиль."
 
 msgid "On Prepare, in the Filament block, press the filament sync button."
 msgstr "На «Подготовке» в блоке «Материал» нажмите кнопку синхронизации материалов."

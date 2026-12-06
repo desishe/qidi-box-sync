@@ -33,7 +33,6 @@ TAB_CSS = """
           background: var(--qb-card); }
   .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 8px; }
   .head p { margin: 3px 0 0; max-width: 680px; }
-  .head-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
   .card table { width: 100%; }
   .card th:last-child, .card td:last-child { padding-right: 0; }
   .card td:last-child { white-space: normal; }
@@ -75,7 +74,7 @@ TAB_JS = """
 var T = __TEXTS__;
 var S = {};
 var OPEN = {};
-var BUTTONS = ['refresh', 'refresh_slots', 'sync', 'write', 'upload', 'restore', 'fluidd_install', 'fluidd_remove'];
+var BUTTONS = ['refresh', 'sync', 'write', 'upload', 'restore', 'fluidd_install', 'fluidd_remove'];
 function $(id) { return document.getElementById(id); }
 function esc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -86,8 +85,7 @@ function busy(on, cmd) {
   $('status').textContent = on ? (T['doing_' + cmd] || T.loading) : (S.ip || '');
   if (on) return;
   $('write').disabled = !(S.codes || []).length;
-  $('sync').disabled = !!(S.waiting || S.slotsError || S.problem || S.error);
-  ['upload', 'restore'].forEach(function (id) { $(id).disabled = !!S.waiting; });
+  ['sync', 'upload', 'restore'].forEach(function (id) { $(id).disabled = !!S.waiting; });
   $('restore').disabled = !(S.base && S.base.can_restore);
   // no access to the printer yet: the button first sets the printer up
   $('upload').textContent = S.base && S.base.needs_setup ? T.setup : T.upload;
@@ -100,7 +98,7 @@ function busy(on, cmd) {
   $('fw').textContent = fw ? T.fw.replace('%s', fw.version || T.fw_unknown) : '';
   $('fw').className = fw && fw.ok ? 'level-ok' : 'level-error';
 }
-function send(m) { clearTimeout(RECHECK); busy(true, m.cmd); window.orca.postMessage(m); }
+function send(m) { busy(true, m.cmd); window.orca.postMessage(m); }
 function head(cells) { return '<tr>' + cells.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>'; }
 function row(cells) { return '<tr>' + cells.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }
 function muted(s) { return '<span class="muted">' + esc(s) + '</span>'; }
@@ -198,13 +196,17 @@ function showResult(r) {
   $('result').hidden = !r;
   if (r) { $('result').textContent = r.text; $('result').className = 'result ' + r.level; }
 }
-function renderSlots() {
-  var problem = S.slotsError || S.problem;
+function render() {
+  $('error').hidden = !S.error;
+  $('error').textContent = S.error || '';
+  $('main').hidden = !!S.error;
+  showResult(S.result);
+  if (S.error) return;
+  var problem = S.problem;
   $('slots').innerHTML = problem ? '<p class="' + (S.waiting ? 'muted' : 'level-error') + '">' + esc(problem) + '</p>' :
     '<table>' + head([T.slot, '', T.loaded, T.code, T.profile, T.found]) + (S.slots || []).map(function (s) {
       return row([esc(s.label), s.present ? '<span class="swatch" style="background:' + esc(s.color) + '"></span>' : '',
-                  s.present ? esc(s.loaded) : muted(s.present === null ? T.sensor_unknown : T.empty),
-                  esc(s.code), esc(s.profile),
+                  s.present ? esc(s.loaded) : muted(T.empty), esc(s.code), esc(s.profile),
                   // a spool without a profile: the reason in red, as in the window of the sync, with its help
                   s.present && !s.profile ? '<span class="level-error">' + esc(s.how) + '</span>' +
                     (s.help ? ' ' + helpLink(s.help) : '') : muted(s.how)]);
@@ -212,15 +214,6 @@ function renderSlots() {
     // a spool without a profile for want of a turned on one: how to fix it, once under the table
     ((S.slots || []).some(function (s) { return s.present && !s.profile && !s.help; }) ?
       '<p class="level-error">' + esc(T.turn_on) + '</p>' : '');
-}
-function render() {
-  $('error').hidden = !S.error;
-  $('error').textContent = S.error || '';
-  $('main').hidden = !!S.error;
-  showResult(S.result);
-  if (S.error) return;
-  renderSlots();
-  var problem = S.problem;
   renderCodes();
   // no printer or a firmware the plugin does not know: the reason instead of the list
   var b = S.problem ? {text: S.problem, level: S.waiting ? 'wait' : 'error'} : S.base || {};
@@ -250,34 +243,21 @@ function render() {
   $('fluidd').className = 'level-' + (f.level || 'ok');
 }
 var RECHECK = null;
-function recheckWhenOffline() {
-  clearTimeout(RECHECK);
-  if (S.problem) RECHECK = setTimeout(function () { send({cmd: 'refresh'}); }, 10000);
-}
 window.orca.onMessage(function (m) {
   if (!m) return;
   if (m.type === 'notice') { showResult(m.result); busy(false); return; }
   // a long step of the running job: said in the sidebar and above the sections, the buttons stay off
   if (m.type === 'progress') { $('status').textContent = m.text; showResult({text: m.text, level: 'info'}); return; }
-  if (m.type === 'slots_state') {
-    ['ip', 'online', 'firmware', 'waiting', 'problem', 'slots'].forEach(function (key) { S[key] = m[key]; });
-    S.slotsError = m.error;
-    busy(false);
-    showResult(m.result);
-    renderSlots();
-    recheckWhenOffline();
-    return;
-  }
   S = m;
   (S.codes || []).forEach(function (c) { c.saved = c.chosen; });  // as written in the profiles
   busy(false);
   render();
   // the printer features are off (no connection, Klipper not ready, firmware not known yet): look again in 10 s;
   // Orca tells plugins nothing when the printer comes back
-  recheckWhenOffline();
+  clearTimeout(RECHECK);
+  if (S.problem) RECHECK = setTimeout(function () { window.orca.postMessage({cmd: 'refresh'}); }, 10000);
 });
 $('refresh').onclick = function () { send({cmd: 'refresh'}); };
-$('refresh_slots').onclick = function () { send({cmd: 'refresh_slots'}); };
 function show(panel) {
   document.querySelectorAll('.nav').forEach(function (b) { b.classList.toggle('active', b.dataset.panel === panel); });
   document.querySelectorAll('[data-id]').forEach(function (p) { p.hidden = p.dataset.id !== panel; });
@@ -372,7 +352,6 @@ def tab_page():
         'found': _('Found by'),
         'type': _('Type'),
         'empty': _('empty'),
-        'sensor_unknown': _('slot sensor unavailable'),
         'factory': _('Built-in QIDI Box list:'),
         'of': _('%d of %d'),
         'ours': _('User presets:'),
@@ -391,17 +370,13 @@ def tab_page():
         """A link to a block of "Help" (anchor — its id)."""
         return '<a href="#" data-goto="help" data-anchor="%s">%s</a>' % (anchor, html.escape(text))
 
-    def section(panel, title, hint, button_id, button, content, links=(), refresh_slots=False):
+    def section(panel, title, hint, button_id, button, content, links=()):
         # links: (text, id of the block of "Help"), at the end of the hint, kept on one line
         more = ' <span class="links">%s</span>' % ' · '.join(goto(*x) for x in links) if links else ''
-        actions = '<button id="%s">%s</button>' % (button_id, html.escape(button))
-        if refresh_slots:
-            refresh = '<button class="secondary" id="refresh_slots">%s</button>' % html.escape(_('Refresh'))
-            actions = '<div class="head-actions">%s%s</div>' % (refresh, actions)
         return (
             '<section class="card" data-id="%s"><div class="head"><div><h3>%s</h3><p class="muted">%s%s</p></div>'
-            '%s</div>%s</section>'
-            % (panel, html.escape(title), html.escape(hint), more, actions, content)
+            '<button id="%s">%s</button></div>%s</section>'
+            % (panel, html.escape(title), html.escape(hint), more, button_id, html.escape(button), content)
         )
 
     panels = (
@@ -420,7 +395,9 @@ def tab_page():
                 'slots',
                 _('Box slots'),
                 _(
-                    'Apply profiles to the project from the spools currently loaded in the Box.'
+                    "What is loaded and which of your profiles fits each spool. Orca's filament sync "
+                    'puts these profiles into the project by itself; the button does the same right '
+                    'now.'
                 ),
                 'sync',
                 _('Put into the project'),
@@ -431,7 +408,6 @@ def tab_page():
                     )
                 ).replace('%s', '<a href="#" data-goto="fluidd">%s</a>' % html.escape(_('Fluidd panel'))),
                 ((_('Help'), 'help-slots'),),
-                refresh_slots=True,
             ),
             section(
                 'codes',
@@ -463,7 +439,7 @@ def tab_page():
             section(
                 'fluidd',
                 'Fluidd patch',
-                _('Brings back the Box controls in Fluidd.'),
+                _('Brings back to Fluidd the Box controls QIDI removed.'),
                 'fluidd_install',
                 _('Install'),
                 '<p id="fluidd"></p><div class="restore"><button class="secondary" id="fluidd_remove">%s</button></div>'
@@ -497,7 +473,7 @@ class TabState:
     """What the tab shows, read from the printer and Orca; a dict for the page."""
 
     @staticmethod
-    def collect(*, slots_only=False):
+    def collect():
         bad = OrcaApp.unsupported_model()
         if bad:
             return {'error': bad}
@@ -512,7 +488,7 @@ class TabState:
                 matcher = ProfileMatcher.for_printer()
                 rows = []
                 for s in printer.slots():
-                    profile, how = matcher.find(s, allow_generic=False) if s['present'] else (None, '')
+                    profile, how = matcher.find(s) if s['present'] else (None, '')
                     rows.append(
                         {
                             'label': s['label'],
@@ -529,9 +505,8 @@ class TabState:
                         }
                     )
                 state['slots'] = rows
-                if not slots_only:
-                    state['base'] = BaseUpload.overview(printer, printer.assigned())
-                    state['fluidd'] = FluiddFix.overview(printer)
+                state['base'] = BaseUpload.overview(printer, printer.assigned())
+                state['fluidd'] = FluiddFix.overview(printer)
             except (OSError, ValueError, KeyError) as e:
                 # e.g. Klipper going down for a reboot right after the check above: the tab re-checks in 10 s
                 state['problem'] = _('Could not read the printer %s: %s') % (printer.ip, e)
@@ -541,9 +516,8 @@ class TabState:
             # the plugin has just rebooted it: no connection and a not yet known firmware are expected
             state['problem'] = _('The printer is rebooting. It takes a minute or two, the tab updates by itself.')
             state['waiting'] = True
-        if slots_only:
-            return state
-        state['codes'] = CodeEditor().rows
-        if not state['codes']:
+        editor = CodeEditor()
+        state['codes'] = editor.rows
+        if not editor.rows:
             state['codes_note'] = _('No user filament profiles for the selected printer.')
         return state

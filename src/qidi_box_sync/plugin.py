@@ -45,13 +45,12 @@ class Work:
 
         def run():
             try:
-                try:
-                    result = job()
-                except Exception as e:  # noqa: BLE001 - report the job error to the user
-                    result = Result(_('Error: %s') % e, 'error')
-                done(result)
+                result = job()
+            except Exception as e:  # noqa: BLE001 - the plugin boundary: the error goes to the user, not into Orca
+                result = Result(_('Error: %s') % e, 'error')
             finally:
                 cls.running = False
+            done(result)
 
         threading.Thread(target=run, daemon=True).start()
         return True
@@ -149,8 +148,7 @@ if PagesBase is not None:
             cmd = data.get('cmd')
             jobs = {
                 'refresh': lambda: None,
-                'refresh_slots': lambda: None,
-                'sync': lambda: SlotSync.run(direct=True),
+                'sync': lambda: SlotSync.run(),
                 'codes': lambda: self._codes(data.get('codes')),
                 'upload': BaseUpload.run,
                 'restore': BaseUpload.restore_factory,
@@ -162,8 +160,7 @@ if PagesBase is not None:
                 return
             # a long step of the job (the printer setup) says on the tab what it is doing
             Progress.show = lambda text: self.post_message({'type': 'progress', 'text': text})
-            slots_only = cmd in ('refresh_slots', 'sync')
-            if not Work.later(jobs[cmd], lambda result: self._done(result, slots_only=slots_only)):
+            if not Work.later(jobs[cmd], self._done):
                 self.post_message(
                     {
                         'type': 'notice',
@@ -185,12 +182,12 @@ if PagesBase is not None:
             editor = CodeEditor()
             return Result(editor.error, 'error') if editor.error else editor.write(choices)
 
-        def _done(self, result, *, slots_only=False):
+        def _done(self, result):
             try:
-                state = TabState.collect(slots_only=slots_only)
+                state = TabState.collect()
             except Exception as e:  # noqa: BLE001 - the plugin boundary: the error goes to the tab, not into Orca
                 state = {'error': _('Error: %s') % e}
-            state['type'] = 'slots_state' if slots_only else 'state'
+            state['type'] = 'state'
             if result is not None and result.level != 'quiet':
                 state['result'] = {'text': result.text, 'level': result.level}
             self.post_message(state)

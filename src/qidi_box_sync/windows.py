@@ -5,7 +5,6 @@ import contextlib
 import html
 import json
 import os
-import re
 import threading
 import time
 
@@ -76,7 +75,6 @@ WINDOW_CSS = (
   .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
   tr.bad td { color: var(--qb-alert); }
   .plan td:last-child { white-space: normal; min-width: 280px; }
-  .plan td:nth-child(3) { white-space: pre-line; }
 </style>"""
     % COMMON_CSS
 )
@@ -102,7 +100,8 @@ def help_body():
             'ul',
             [
                 _(
-                    'Applies filament profiles to the project using the material codes reported by the Box.'
+                    'Puts your filament profiles into the Box slots. Just press the usual filament sync in Orca: '
+                    'the plugin replaces the profiles with yours by itself.'
                 ),
                 _(
                     '"My profiles": here each of your profiles gets a code. The code links the profile to a spool '
@@ -112,17 +111,38 @@ def help_body():
                     '"Filament list on the printer" sends your filaments to the printer, so you can pick them on '
                     'its screen.'
                 ),
-                _('"Fluidd patch" brings back the Box controls in Fluidd.'),
+                _('"Fluidd patch" brings back to Fluidd the Box controls QIDI removed.'),
             ],
         ),
         (
             _('How to bring the Box slots into the project'),
             'ol',
             [
-                _('Select your connected QIDI Q2 or Plus 5 in Prepare.'),
-                _('Press "Put into the project" in "Box slots".'),
-                _('The rows follow the Box slot numbers, including empty slots.'),
-                _('Review the suggested profiles and press "Apply".'),
+                _('Your printer is added and connected in Orca, its profile is chosen on Prepare.'),
+                (
+                    _('On Prepare, in the Filament block, press the filament sync button.'),
+                    'help_sync_button.webp',
+                ),
+                (
+                    _(
+                        'With no model on the plate Orca at once puts a filament for each Box slot into the project, '
+                        '1A, 1B, 1C, 1D in order, with their colours. With a model the window "Synchronize AMS '
+                        'Filament Information" opens. There Orca matches slots by type and colour, so identical slots '
+                        '(same type and colour) come into the project as one filament. Open "Advanced settings", tick '
+                        '"Add unused AMS filaments to filaments list." and press "Synchronize now".'
+                    ),
+                    'help_sync_dialog.webp',
+                ),
+                (
+                    _(
+                        'The plugin picks your profiles by the code of each slot and shows a window with a profile for '
+                        'each filament: the recommended one is chosen, the one marked "now" leaves the filament as it '
+                        'is. Press "Apply". Red rows have no profile, the reason is under "Found by". The plugin does '
+                        "not set colours: Orca's sync does."
+                    ),
+                    'help_sync_plan.webp',
+                ),
+                _('If the window did not show, press "Put into the project" in "Box slots".'),
             ],
             'help-slots',
         ),
@@ -139,7 +159,7 @@ def help_body():
                     'you pressed "Later", reboot the printer yourself when it is idle.'
                 ),
                 _('On the printer screen pick this filament for the slot (with the Fluidd patch, in Fluidd too).'),
-                _('Press "Put into the project" in "Box slots".'),
+                _('In Orca press the filament sync.'),
             ],
             'help-new',
         ),
@@ -193,7 +213,10 @@ def help_body():
             _('Good to know'),
             'ul',
             [
-                _('Supported firmware: QIDI Q2 %s and QIDI Plus 5 %s. OrcaSlicer 2.5.2 or newer is required.')
+                _(
+                    'The plugin works only with the QIDI Q2 on firmware %s, the QIDI Plus 5 on firmware %s and '
+                    'OrcaSlicer 2.5.2 or newer.'
+                )
                 % (FIRMWARE, PLUS5_FIRMWARE),
                 _('Nothing goes to the printer by itself: the plugin first shows in a window what changes.'),
                 _(
@@ -394,8 +417,8 @@ class Window:
         return (cls.show(cls.page(title, body, ok, cancel), 820, height) or {}).get('ok')
 
     @classmethod
-    def plan(cls, rows, note, *, project_colours):
-        """The plan of Box filaments -> project: rows of (filament ← slot, Box colour, printer, profile, how, no profile —
+    def plan(cls, rows, note):
+        """The plan of Box filaments -> project: rows of (filament ← slot, colour, printer, profile, how, no profile —
         red, choices, now, recommended), one per project filament in order. choices — the profiles of the list under
         "Profile", the one of the project first (fewer than two: no list, the profile as text); now — the profile in
         the project; recommended — the profile of the slot.
@@ -425,37 +448,24 @@ class Window:
                 ),
             )
 
-        def swatch(colour):
-            hex_colour = colour.removeprefix('#')
-            if not re.fullmatch(r'[0-9A-Fa-f]{6}', hex_colour):
-                return '<span class="muted">—</span>'
-            colour = '#' + hex_colour.upper()
-            return '<span class="swatch" style="background:%s" title="%s" aria-label="%s"></span>' % (
-                colour, colour, colour,
-            )
-
         trs = ''.join(
-            '<tr%s><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td class="how">%s</td></tr>'
+            '<tr%s><td>%s</td><td><span class="swatch" style="background:%s"></span></td><td>%s</td><td>%s</td>'
+            '<td class="how">%s</td></tr>'
             % (
                 ' class="bad"' if r[5] else '',
-                html.escape(r[0]),
-                swatch(project_colours[i] if i < len(project_colours) else ''),
-                swatch(r[1]),
-                html.escape(r[2]),
+                *(html.escape(str(x)) for x in r[:3]),
                 profile(i, r),
                 html.escape(str(r[4])),
             )
             for i, r in enumerate(rows)
         )
-        heads = (
-            _('Filament ← slot'), _('Orca colour'), _('Box colour'), _('On the printer'), _('Profile'), _('Found by'),
-        )
-        head = ''.join('<th scope="col">%s</th>' % html.escape(h) for h in heads)
+        heads = (_('Filament ← slot'), _('On the printer'), _('Profile'), _('Found by'))
+        head = ''.join('<th>%s</th>' % html.escape(h) for h in heads[:1] + ('',) + heads[1:])
         # "Found by" follows the choice: the recommended profile keeps the reason of the match
         script = """<script>
 var T = %s;
 function how(s) {
-  s.closest('tr').querySelector('.how').textContent = s.value === s.dataset.rec || !s.dataset.rec ? s.dataset.how :
+  s.closest('tr').querySelector('.how').textContent = s.value === s.dataset.rec ? s.dataset.how :
     s.value === s.dataset.now ? T.kept : T.hand;
 }
 document.querySelectorAll('[data-pick]').forEach(function (s) { s.onchange = function () { how(s); }; how(s); });
@@ -473,7 +483,7 @@ document.querySelectorAll('[data-pick]').forEach(function (s) { s.onchange = fun
         # column, a list a few more for its arrow; a row 36 px, with a list 44; the note under the table wraps at about
         # 100 characters a line
         cells = [
-            (r[0], '', '', r[2], max([r[3]] + [label(r, n) + '    ' for n in r[6]], key=len), r[4])
+            (str(r[0]), str(r[2]), max([str(r[3])] + [label(r, n) + '    ' for n in r[6]], key=len), str(r[4]))
             for r in rows
         ]
         chars = sum(max([len(h)] + [len(c[k]) for c in cells]) for k, h in enumerate(heads))

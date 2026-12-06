@@ -114,26 +114,26 @@ class OrcaApp:
 
     @staticmethod
     def printer():
-        """The printer of the connection selected in Orca (print_host)."""
+        """The printer of the connection selected in Orca (print_host), of the model of its profile."""
         preset = orca.host.preset_bundle().current_printer_preset()
         return Printer.from_host(preset.config_value('print_host'), first_value(preset.config_value('printer_model')))
 
     @staticmethod
     def unsupported_model():
-        preset = orca.host.preset_bundle().current_printer_preset()
-        model = first_value(preset.config_value('printer_model'))
+        """A message when the printer selected in Orca is not a QIDI Q2 or Plus 5 (printer_model of its profile), else
+        None."""
+        printer = orca.host.preset_bundle().current_printer_preset()
+        model = first_value(printer.config_value('printer_model'))
         if model in PRINTER_FIRMWARE:
             return None
-        return _('Choose a QIDI Q2 or QIDI Plus 5 profile in Orca. Selected printer: %s.') % (model or preset.name)
+        return _('The plugin works only with QIDI Q2 and QIDI Plus 5, the printer selected in Orca is "%s".') % (
+            model or printer.name
+        )
 
     @staticmethod
     def set_filament(number, name):
         """Puts a profile into project filament number (from 1), as a pick in the sidebar does."""
         orca.host.preset.filament.begin_update(number, preset_name=name).commit()
-        active = OrcaApp.project_filaments()
-        actual = active[number - 1] if 1 <= number <= len(active) else _('profile missing')
-        if actual != name:
-            raise RuntimeError(_('Orca reports the active profile as %s') % actual)
 
     @staticmethod
     def write_notes(number, name, serialized):

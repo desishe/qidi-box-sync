@@ -9,10 +9,11 @@ import urllib.request
 
 from .i18n import _
 
-FIRMWARE = '01.01.03.04'  # Q2 firmware: its factory filament list is in data/
-PLUS5_FIRMWARE = '01.01.02.02'
-Q2_MODEL = 'Qidi Q2'
+FIRMWARE = '01.01.03.04'  # the only Q2 firmware the plugin works with: its filament list is in data/
+PLUS5_FIRMWARE = '01.01.02.02'  # the only Plus 5 firmware the plugin works with: its filament list is the same
+Q2_MODEL = 'Qidi Q2'  # printer_model of the Orca printer profiles
 PLUS5_MODEL = 'Qidi X-Plus 5'
+# printer_model -> (the printer screen agent in Moonraker, the firmware, the home folder)
 PRINTER_FIRMWARE = {
     Q2_MODEL: ('QD_Q2', FIRMWARE, '/home/mks'),
     PLUS5_MODEL: ('QD_PLUS5', PLUS5_FIRMWARE, '/home/qidi'),
@@ -29,7 +30,7 @@ LINKS = {
 }
 STAGE = '.qidi_box_sync'  # ~/printer_data/config/.qidi_box_sync/: files the plugin hands over to shell commands
 LINK_CFG_DIR, LINK_CFG = 'klipper-macros-qd', 'qidi_box_sync.cfg'  # printer.cfg includes klipper-macros-qd/*.cfg
-MAX_BOXES = 4  # Slots 0–15 are Box slots; slot 16 is the external spool.
+MAX_BOXES = 4  # slots 0–15 are Box slots, 16 is the external spool
 
 
 def shell_command(i):
@@ -52,12 +53,13 @@ def link_cfg_text(links, home):
     """The temporary Klipper file that makes the links: one shell command each."""
     return shell_cfg_text(
         'make the %s link' % ', '.join(links),
-        [f'ln -sn {home}/{LINKS[link][0]} {home}/printer_data/config/{link}' for link in links],
+        ['ln -sn %s/%s %s/printer_data/config/%s' % (home, LINKS[link][0], home, link) for link in links],
     )
 
 
 class Printer:
-    """A supported QIDI printer reached through Moonraker."""
+    """One QIDI Q2 or Plus 5 reached through Moonraker. Writes only on the plugin's explicit steps; never controls the
+    Box."""
 
     rebooted_at = 0.0  # when the plugin last rebooted a printer: meanwhile the tab says so instead of errors
 
@@ -116,8 +118,8 @@ class Printer:
             return None
 
     def firmware(self):
-        """Firmware version as the printer screen agent reports it to Moonraker, or None while it is
-        not connected (right after power-on). /server/client/info is QIDI's own addition, the spare source."""
+        """Firmware version as the printer screen program (agent QD_Q2, QD_PLUS5) reports it to Moonraker, or None while
+        it is not connected (right after power-on). /server/client/info is QIDI's own addition, the spare source."""
         sources = (
             ('/server/extensions/list', 'agents', 'name', 'version'),
             ('/server/client/info', 'clients', 'client_name', 'client_version'),
@@ -164,7 +166,7 @@ class Printer:
             + ''.join(
                 '&box_stepper%%20slot%d=runout_button' % n
                 for n in range(MAX_BOXES * 4)
-                if f'box_stepper slot{n}' in objects
+                if 'box_stepper slot%d' % n in objects
             )
         )
         box = status['multi_color_controller']['box']
@@ -176,7 +178,6 @@ class Printer:
                 p = 'box%d_filament_info_%d_' % (b, k)
                 stepper = status.get('box_stepper slot%d' % (b * 4 + k), {})
                 color = box.get(p + 'color_rgb_str') or ['']
-                runout = stepper.get('runout_button')
                 slots.append(
                     {
                         'label': '%d%s' % (b + 1, 'ABCD'[k]),
@@ -187,7 +188,7 @@ class Printer:
                         'name': box.get(p + 'filament_str', ''),
                         'type': box.get(p + 'filament_type', ''),
                         'color': color if isinstance(color, str) else color[0],
-                        'present': None if runout not in (0, 1) else runout == 0,
+                        'present': stepper.get('runout_button', 0) == 0,
                     }
                 )
         return slots

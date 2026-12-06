@@ -34,7 +34,8 @@ printer screen first.
 
 ## Good to know
 
-- The plugin works only with the QIDI Q2 on firmware 01.01.03.04 and OrcaSlicer 2.5.2 or newer.
+- The plugin works only with the QIDI Q2 on firmware 01.01.03.04, the QIDI Plus 5 on firmware 01.01.02.02 and
+  OrcaSlicer 2.5.2 or newer.
 - Nothing goes to the printer by itself: the plugin first shows in a window what changes.
 - Spools are loaded and unloaded on the printer screen or in Fluidd with the Fluidd patch; the plugin itself does not
   do it.

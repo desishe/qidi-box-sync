@@ -5,15 +5,6 @@ from .orca_app import OrcaApp
 from .paths import Paths
 
 
-def orca_material_type(material):
-    """Match the QidiPrinterAgent's tray type. Keep raw material types for preset validation."""
-    material = material.strip().upper()
-    for family in ('PLA', 'ABS', 'PETG', 'TPU', 'ASA', 'PA', 'NYLON', 'PC', 'PVA'):
-        if family in material:
-            return 'PA' if family == 'NYLON' else family
-    return material
-
-
 class ProfileMatcher:
     """Finds the profile for a slot by the slot's filament code, among the profiles compatible with the printer.
 
@@ -34,25 +25,13 @@ class ProfileMatcher:
     def for_printer(cls):
         return cls(OrcaApp.compatible_profiles(), Paths.qidi_codes())
 
-    @staticmethod
-    def type_matches(profile, slot):
-        return bool(slot['type']) and profile.value('filament_type').upper() == slot['type'].strip().upper()
-
-    @classmethod
-    def checked_profile(cls, profile, slot, reason):
-        if cls.type_matches(profile, slot):
-            return profile.name, reason
-        return None, _('Profile %s uses %s, but slot %s reports %s.') % (
-            profile.name, profile.value('filament_type') or '?', slot.get('label', slot['code']), slot['type'] or '?'
-        )
-
-    def find(self, slot, *, allow_generic=True):
+    def find(self, slot):
         """(profile name, how it was found) or (None, why not)."""
-        with_code = [p for p in self.profiles if slot['code'] and p.code == slot['code']]
+        with_code = [p for p in self.profiles if p.code == slot['code']]
         mains = [p for p in with_code if not p.is_variant]
         by_code = [p.name for p in mains]
         if len(by_code) == 1:
-            return self.checked_profile(mains[0], slot, _('by profile code (box_code in the notes)'))
+            return by_code[0], _('by profile code (box_code in the notes)')
         if len({p.base for p in mains}) > 1:
             return None, _(
                 'code %s is in profiles of different filaments: %s. Give one of them a new code in My profiles'
@@ -68,16 +47,15 @@ class ProfileMatcher:
                 ', '.join(p.name for p in with_code)
             )
         if entry:
-            found = [p for p in self.system if p.base == entry['profile']]
+            found = [p.name for p in self.system if p.base == entry['profile']]
             if len(found) == 1:
-                return self.checked_profile(found[0], slot, _('by material code'))
+                return found[0], _('by material code')
             if len(found) > 1:
-                return None, _('ambiguous: %s') % ', '.join(p.name for p in found)
+                return None, _('ambiguous: %s') % ', '.join(found)
             if any(p.base == entry['profile'] for p in self.hidden):
                 # the right profile exists, only turned off: no Generic instead of it (decision of the author)
                 return None, _('%s is not turned on in Orca') % entry['profile']
-        if allow_generic:
-            found = [p for p in self.system if p.base == 'Generic ' + slot['type']]
-            if len(found) == 1:
-                return self.checked_profile(found[0], slot, _('by material type'))
+        found = [p.name for p in self.system if p.base == 'Generic ' + slot['type']]
+        if len(found) == 1:
+            return found[0], _('by material type')
         return None, _('no profile found')

@@ -30,7 +30,7 @@ turned on in Orca: Orca puts no hidden profile into the project. A profile not t
 
 ## How to bring the Box slots into the project
 
-1. Your Q2 is added and connected in Orca, its profile is chosen on Prepare.
+1. Your printer is added and connected in Orca, its profile is chosen on Prepare.
 2. On Prepare, in the Filament block, press the filament sync button.
 
    ![The filament sync button](../src/qidi_box_sync/data/help_sync_button.webp)
