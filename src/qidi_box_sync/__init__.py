@@ -1,4 +1,4 @@
-"""QIDI Box Sync — an OrcaSlicer plugin for the QIDI Q2 with the QIDI Box.
+"""QIDI Box Sync — an OrcaSlicer plugin for the QIDI Q2 and Plus 5 with the QIDI Box.
 
 - After Orca's own filament sync it puts your filament profiles into the project by the code of each Box slot.
 - It gives your filament profiles their Box codes ("box_code: <code>" in the filament notes).
