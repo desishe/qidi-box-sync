@@ -16,7 +16,7 @@ from .matching import ProfileMatcher
 from .notes import OUR_LETTER, base_name_of, escape, norm_colour, with_code, with_variant
 from .orca_app import OrcaApp
 from .paths import Paths, read_json
-from .printer import FIRMWARE, FLUIDD_LINK, LINK, LINK_CFG, LINK_CFG_DIR, link_cfg_text
+from .printer import FLUIDD_LINK, LINK, LINK_CFG, LINK_CFG_DIR, link_cfg_text
 from .windows import Window, para, pre, warn
 
 Result = collections.namedtuple('Result', 'text level')  # level: 'quiet' — show nothing, 'info', 'error'
@@ -43,7 +43,7 @@ class SlotSync:
         """auto — right after Orca's sync: quiet unless the project looks like that sync's result."""
         cls.applied = 0
         quiet_or_error = 'quiet' if auto else 'error'
-        bad = OrcaApp.not_q2()
+        bad = OrcaApp.unsupported_model()
         if bad:
             return Result(bad, quiet_or_error)
         printer = OrcaApp.printer()
@@ -193,7 +193,7 @@ class BaseUpload:
     @classmethod
     def ready(cls):
         """(printer, the text of its list) when a change of the list can go ahead, else a Result why not."""
-        bad = OrcaApp.not_q2()
+        bad = OrcaApp.unsupported_model()
         if bad:
             return Result(bad, 'error')
         printer = OrcaApp.printer()
@@ -292,7 +292,7 @@ class BaseUpload:
                 'The printer gets the filament list of firmware %s as QIDI made it (%d filaments). Your filaments '
                 'leave it; their codes stay taken in the registry, the profiles do not change.'
             )
-            % (FIRMWARE, len(factory))
+            % (printer.expected_firmware, len(factory))
         )
         changes = cls.changes_html(old_text, factory_text)
         body += changes
@@ -361,7 +361,7 @@ class BaseUpload:
                         _('If Klipper does not start with the file, the plugin deletes it and restarts Klipper.'),
                     )
                 ),
-                pre('printer_data/config/%s/%s\n\n%s' % (LINK_CFG_DIR, LINK_CFG, link_cfg_text(links))),
+                pre('printer_data/config/%s/%s\n\n%s' % (LINK_CFG_DIR, LINK_CFG, link_cfg_text(links, printer.home))),
             )
         )
         # measured: 330 plus a line per item; the filament list item takes two
@@ -513,7 +513,7 @@ class CodeEditor:
     filament 1 gets its profile back at the end."""
 
     def __init__(self):
-        self.error = OrcaApp.not_q2()  # the codes live in Orca's profiles: no printer needed
+        self.error = OrcaApp.unsupported_model()  # the codes live in Orca's profiles: no printer needed
         self.users = sorted((p for p in OrcaApp.compatible_profiles() if p.is_user), key=lambda p: p.name)
         factory = read_json(Paths.factory())
         registry_path = Paths.registry()

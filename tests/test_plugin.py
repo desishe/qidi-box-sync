@@ -24,7 +24,7 @@ from qidi_box_sync.matching import ProfileMatcher
 from qidi_box_sync.notes import CODE_LINE_RE, escape, unescape, with_code, with_variant
 from qidi_box_sync.orca_app import OrcaApp, Profile
 from qidi_box_sync.paths import Paths
-from qidi_box_sync.printer import FIRMWARE, Printer, link_cfg_text
+from qidi_box_sync.printer import FIRMWARE, PLUS5_MODEL, Printer, link_cfg_text
 from qidi_box_sync.windows import Window
 
 PARENTS = os.path.join(HERE, 'data', 'orca_parents')  # Orca 2.5.2 system profiles the mirror profiles inherit
@@ -162,8 +162,48 @@ class FirmwareTest(unittest.TestCase):
         self.assertIsNone(printer.firmware())
         self.assertIsNotNone(printer.unsupported())
 
+    def test_plus5_firmware(self):
+        """The Plus 5 is checked by its own agent and firmware; the same answer is not a Q2."""
+
+        class FakePrinter(Printer):
+            def request(self, path, data=None, method=None, headers=None, timeout=10):
+                if path == '/printer/info':
+                    return b'{"result": {"state": "ready"}}'
+                return b'{"result": {"agents": [{"name": "QD_PLUS5", "version": "01.01.02.02"}]}}'
+
+        status = FakePrinter('1.2.3.4', PLUS5_MODEL).status()
+        self.assertEqual(status['firmware'], {'version': '01.01.02.02', 'ok': True})
+        self.assertIsNone(status['problem'])
+        self.assertIsNotNone(FakePrinter('1.2.3.4').status()['problem'])
+
 
 class AssignedTest(unittest.TestCase):
+    def test_boxes_not_in_a_row(self):
+        """Boxes 1 and 4 online: their slots, with the numbers of the boxes; a slot without a sensor counts as loaded,
+        as before."""
+        box = {'box_count': 2, 'box0_is_online': 1, 'box3_is_online': 1, 'box3_filament_info_3_filament_id': 'QFA02'}
+
+        class FakePrinter(Printer):
+            def request(self, path, data=None, method=None, headers=None, timeout=10):
+                return b'{"result": {"objects": ["box_stepper slot0", "box_stepper slot15"]}}'
+
+            def query(self, objects):
+                self.queried = objects
+                return {
+                    'multi_color_controller': {'box': box},
+                    'box_stepper slot0': {'runout_button': 1},
+                    'box_stepper slot15': {'runout_button': 0},
+                }
+
+        printer = FakePrinter('1.2.3.4', PLUS5_MODEL)
+        slots = {s['label']: s for s in printer.slots()}
+        self.assertIn('box_stepper%20slot15=runout_button', printer.queried)
+        self.assertNotIn('box_stepper%20slot12=', printer.queried)
+        self.assertEqual(list(slots), ['1A', '1B', '1C', '1D', '4A', '4B', '4C', '4D'])
+        self.assertFalse(slots['1A']['present'])
+        self.assertTrue(slots['4D']['present'])
+        self.assertEqual(printer.assigned()['QFA02']['slots'], ['4D'])
+
     def test_slots_and_external_spool(self):
         box = {'box_count': 1, 'box0_is_online': 1}
         for k, (code, name) in enumerate((('QFD02', 'PETG Basic'), ('QFD02', 'PETG Basic'), ('QFD01', ''), ('', ''))):
@@ -414,7 +454,7 @@ class VariantTest(unittest.TestCase):
         printer = type('FakePrinter', (), {'problem': lambda self: None, 'slots': lambda self: [slot]})()
         now, plans, picks, put = [], [], {}, []
         for owner, name, value in (
-            (OrcaApp, 'not_q2', lambda: None),
+            (OrcaApp, 'unsupported_model', lambda: None),
             (OrcaApp, 'printer', lambda: printer),
             (OrcaApp, 'project_filaments', lambda: list(now)),
             (OrcaApp, 'project_values', lambda key: ['#FF88FF'] if key == 'filament_colour' else ['ABS']),
@@ -448,7 +488,7 @@ class VariantTest(unittest.TestCase):
         for name, value in (
             ('profiles', lambda: profiles),
             ('compatible_profiles', lambda: profiles),
-            ('not_q2', lambda: None),
+            ('unsupported_model', lambda: None),
             ('project_filaments', lambda: [self.abs.name]),
             ('select_filament', lambda n, name: None),
             ('write_notes', lambda n, name, serialized: written.update({name: unescape(serialized)})),
@@ -588,24 +628,34 @@ class FluiddTest(unittest.TestCase):
     def test_link_file(self):
         """The helper file for the filament list link stays as shown to the author; more links, more commands."""
         self.assertEqual(
-            link_cfg_text(['.qidi_filaments']),
+            link_cfg_text(['.qidi_filaments'], '/home/mks'),
             '# Written by the OrcaSlicer plugin QIDI Box Sync to make the .qidi_filaments link; it deletes this file '
             'right after.\n[gcode_shell_command QIDI_BOX_SYNC_LINK]\ncommand: ln -sn '
             '/home/mks/QIDI_Client/resource/filament_config /home/mks/printer_data/config/.qidi_filaments\n'
             'timeout: 5\nverbose: False\n',
         )
-        two = link_cfg_text(['.qidi_fluidd', '.qidi_filaments'])
+        two = link_cfg_text(['.qidi_fluidd', '.qidi_filaments'], '/home/mks')
         self.assertIn('[gcode_shell_command QIDI_BOX_SYNC_LINK]\ncommand: ln -sn /home/mks/fluidd ', two)
         self.assertIn('[gcode_shell_command QIDI_BOX_SYNC_LINK_2]\ncommand: ln -sn /home/mks/QIDI_Client/', two)
 
     def test_copy_file(self):
         """Moonraker's metadata.py is replaced by a shell command, only over the factory file or one of ours."""
-        text = copy_cfg_text('metadata.py')
+        text = copy_cfg_text('metadata.py', '/home/mks')
         self.assertIn('cp /home/mks/printer_data/config/.qidi_box_sync/metadata.py metadata.py', text)
         self.assertIn("grep -q 'by the QIDI Box Sync project' metadata.py", text)
         self.assertIn('fea5d8481843b83a44d7d3a4d289052d  metadata.py', text)
         self.assertIn('verbose: True', text)
         self.assertNotIn(';', text.split('command: ')[1])  # Klipper's config takes " ;" for a comment
+
+    def test_plus5_paths(self):
+        """On the Plus 5 the helper files work in /home/qidi."""
+        printer = Printer('1.2.3.4', PLUS5_MODEL)
+        links = link_cfg_text(['.qidi_fluidd', '.qidi_filaments'], printer.home)
+        self.assertIn('ln -sn /home/qidi/fluidd /home/qidi/printer_data/config/.qidi_fluidd', links)
+        self.assertIn('/home/qidi/QIDI_Client/resource/filament_config', links)
+        copy = copy_cfg_text('metadata.factory', printer.home)
+        self.assertIn('cd /home/qidi/moonraker/moonraker/components/file_manager', copy)
+        self.assertIn('cp /home/qidi/printer_data/config/.qidi_box_sync/metadata.factory metadata.py', copy)
 
 
 class BuildTest(unittest.TestCase):

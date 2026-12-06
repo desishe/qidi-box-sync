@@ -8,7 +8,7 @@ from .fluidd import FluiddFix
 from .i18n import _
 from .matching import ProfileMatcher
 from .orca_app import OrcaApp
-from .printer import FIRMWARE, Printer
+from .printer import Printer
 from .windows import COMMON_CSS, fluidd_help, help_body
 
 TAB_CSS = """
@@ -33,6 +33,7 @@ TAB_CSS = """
           background: var(--qb-card); }
   .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 8px; }
   .head p { margin: 3px 0 0; max-width: 680px; }
+  .head-buttons { display: flex; flex: none; gap: 8px; }
   .card table { width: 100%; }
   .card th:last-child, .card td:last-child { padding-right: 0; }
   .card td:last-child { white-space: normal; }
@@ -74,7 +75,7 @@ TAB_JS = """
 var T = __TEXTS__;
 var S = {};
 var OPEN = {};
-var BUTTONS = ['refresh', 'sync', 'write', 'upload', 'restore', 'fluidd_install', 'fluidd_remove'];
+var BUTTONS = ['refresh', 'refresh_slots', 'sync', 'write', 'upload', 'restore', 'fluidd_install', 'fluidd_remove'];
 function $(id) { return document.getElementById(id); }
 function esc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -202,18 +203,7 @@ function render() {
   $('main').hidden = !!S.error;
   showResult(S.result);
   if (S.error) return;
-  var problem = S.problem;
-  $('slots').innerHTML = problem ? '<p class="' + (S.waiting ? 'muted' : 'level-error') + '">' + esc(problem) + '</p>' :
-    '<table>' + head([T.slot, '', T.loaded, T.code, T.profile, T.found]) + (S.slots || []).map(function (s) {
-      return row([esc(s.label), s.present ? '<span class="swatch" style="background:' + esc(s.color) + '"></span>' : '',
-                  s.present ? esc(s.loaded) : muted(T.empty), esc(s.code), esc(s.profile),
-                  // a spool without a profile: the reason in red, as in the window of the sync, with its help
-                  s.present && !s.profile ? '<span class="level-error">' + esc(s.how) + '</span>' +
-                    (s.help ? ' ' + helpLink(s.help) : '') : muted(s.how)]);
-    }).join('') + '</table>' +
-    // a spool without a profile for want of a turned on one: how to fix it, once under the table
-    ((S.slots || []).some(function (s) { return s.present && !s.profile && !s.help; }) ?
-      '<p class="level-error">' + esc(T.turn_on) + '</p>' : '');
+  renderSlots();
   renderCodes();
   // no printer or a firmware the plugin does not know: the reason instead of the list
   var b = S.problem ? {text: S.problem, level: S.waiting ? 'wait' : 'error'} : S.base || {};
@@ -242,12 +232,34 @@ function render() {
   $('fluidd').textContent = f.text || '';
   $('fluidd').className = 'level-' + (f.level || 'ok');
 }
+function renderSlots() {
+  var problem = S.problem;
+  $('slots').innerHTML = problem ? '<p class="' + (S.waiting ? 'muted' : 'level-error') + '">' + esc(problem) + '</p>' :
+    '<table>' + head([T.slot, '', T.loaded, T.code, T.profile, T.found]) + (S.slots || []).map(function (s) {
+      return row([esc(s.label), s.present ? '<span class="swatch" style="background:' + esc(s.color) + '"></span>' : '',
+                  s.present ? esc(s.loaded) : muted(T.empty), esc(s.code), esc(s.profile),
+                  // a spool without a profile: the reason in red, as in the window of the sync, with its help
+                  s.present && !s.profile ? '<span class="level-error">' + esc(s.how) + '</span>' +
+                    (s.help ? ' ' + helpLink(s.help) : '') : muted(s.how)]);
+    }).join('') + '</table>' +
+    // a spool without a profile for want of a turned on one: how to fix it, once under the table
+    ((S.slots || []).some(function (s) { return s.present && !s.profile && !s.help; }) ?
+      '<p class="level-error">' + esc(T.turn_on) + '</p>' : '');
+}
 var RECHECK = null;
 window.orca.onMessage(function (m) {
   if (!m) return;
   if (m.type === 'notice') { showResult(m.result); busy(false); return; }
   // a long step of the running job: said in the sidebar and above the sections, the buttons stay off
   if (m.type === 'progress') { $('status').textContent = m.text; showResult({text: m.text, level: 'info'}); return; }
+  // the slots read anew, the printer fine: only they change, the other sections stay as they are
+  if (m.type === 'slots') {
+    ['ip', 'online', 'firmware', 'slots'].forEach(function (key) { S[key] = m[key]; });
+    busy(false);
+    showResult(m.result);
+    renderSlots();
+    return;
+  }
   S = m;
   (S.codes || []).forEach(function (c) { c.saved = c.chosen; });  // as written in the profiles
   busy(false);
@@ -258,6 +270,8 @@ window.orca.onMessage(function (m) {
   if (S.problem) RECHECK = setTimeout(function () { window.orca.postMessage({cmd: 'refresh'}); }, 10000);
 });
 $('refresh').onclick = function () { send({cmd: 'refresh'}); };
+// with a problem shown the other sections wait for the printer too: then everything is read anew
+$('refresh_slots').onclick = function () { send({cmd: S.problem ? 'refresh' : 'refresh_slots'}); };
 function show(panel) {
   document.querySelectorAll('.nav').forEach(function (b) { b.classList.toggle('active', b.dataset.panel === panel); });
   document.querySelectorAll('[data-id]').forEach(function (p) { p.hidden = p.dataset.id !== panel; });
@@ -370,13 +384,20 @@ def tab_page():
         """A link to a block of "Help" (anchor — its id)."""
         return '<a href="#" data-goto="help" data-anchor="%s">%s</a>' % (anchor, html.escape(text))
 
-    def section(panel, title, hint, button_id, button, content, links=()):
-        # links: (text, id of the block of "Help"), at the end of the hint, kept on one line
+    def section(panel, title, hint, button_id, button, content, links=(), refresh=''):
+        # links: (text, id of the block of "Help"), at the end of the hint, kept on one line; refresh — id of a
+        # Refresh button of the section, before its button
         more = ' <span class="links">%s</span>' % ' · '.join(goto(*x) for x in links) if links else ''
+        buttons = '<button id="%s">%s</button>' % (button_id, html.escape(button))
+        if refresh:
+            buttons = '<div class="head-buttons"><button class="secondary" id="%s">%s</button>%s</div>' % (
+                refresh,
+                html.escape(_('Refresh')),
+                buttons,
+            )
         return (
             '<section class="card" data-id="%s"><div class="head"><div><h3>%s</h3><p class="muted">%s%s</p></div>'
-            '<button id="%s">%s</button></div>%s</section>'
-            % (panel, html.escape(title), html.escape(hint), more, button_id, html.escape(button), content)
+            '%s</div>%s</section>' % (panel, html.escape(title), html.escape(hint), more, buttons, content)
         )
 
     panels = (
@@ -408,6 +429,7 @@ def tab_page():
                     )
                 ).replace('%s', '<a href="#" data-goto="fluidd">%s</a>' % html.escape(_('Fluidd panel'))),
                 ((_('Help'), 'help-slots'),),
+                'refresh_slots',
             ),
             section(
                 'codes',
@@ -439,7 +461,7 @@ def tab_page():
             section(
                 'fluidd',
                 'Fluidd patch',
-                _('Brings back to Fluidd the Box controls QIDI removed in firmware %s.') % FIRMWARE,
+                _('Brings back to Fluidd the Box controls QIDI removed.'),
                 'fluidd_install',
                 _('Install'),
                 '<p id="fluidd"></p><div class="restore"><button class="secondary" id="fluidd_remove">%s</button></div>'
@@ -473,8 +495,10 @@ class TabState:
     """What the tab shows, read from the printer and Orca; a dict for the page."""
 
     @staticmethod
-    def collect():
-        bad = OrcaApp.not_q2()
+    def collect(slots_only=False):
+        """slots_only — the slots and the printer status alone, without the other sections; all of them when the
+        printer has a problem."""
+        bad = OrcaApp.unsupported_model()
         if bad:
             return {'error': bad}
         printer = OrcaApp.printer()
@@ -505,6 +529,9 @@ class TabState:
                         }
                     )
                 state['slots'] = rows
+                if slots_only:
+                    state['type'] = 'slots'
+                    return state
                 state['base'] = BaseUpload.overview(printer, printer.assigned())
                 state['fluidd'] = FluiddFix.overview(printer)
             except (OSError, ValueError, KeyError) as e:

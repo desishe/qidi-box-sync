@@ -4,7 +4,7 @@ import orca
 
 from .i18n import _
 from .notes import CODE_LINE_RE, CODE_RE, VARIANT_LINE_RE, base_name_of, first_value, unescape
-from .printer import Printer
+from .printer import PRINTER_FIRMWARE, Printer
 
 
 class Profile:
@@ -114,17 +114,21 @@ class OrcaApp:
 
     @staticmethod
     def printer():
-        """The printer of the connection selected in Orca (print_host)."""
-        return Printer.from_host(orca.host.preset_bundle().current_printer_preset().config_value('print_host'))
+        """The printer of the connection selected in Orca (print_host), of the model of its profile."""
+        preset = orca.host.preset_bundle().current_printer_preset()
+        return Printer.from_host(preset.config_value('print_host'), first_value(preset.config_value('printer_model')))
 
     @staticmethod
-    def not_q2():
-        """A message when the printer selected in Orca is not a QIDI Q2 (printer_model of its profile), else None."""
+    def unsupported_model():
+        """A message when the printer selected in Orca is not a QIDI Q2 or Plus 5 (printer_model of its profile), else
+        None."""
         printer = orca.host.preset_bundle().current_printer_preset()
         model = first_value(printer.config_value('printer_model'))
-        if model == 'Qidi Q2':
+        if model in PRINTER_FIRMWARE:
             return None
-        return _('The plugin works only with QIDI Q2, the printer selected in Orca is "%s".') % (model or printer.name)
+        return _('The plugin works only with QIDI Q2 and QIDI Plus 5, the printer selected in Orca is "%s".') % (
+            model or printer.name
+        )
 
     @staticmethod
     def set_filament(number, name):

@@ -58,8 +58,8 @@ msgstr "Отменено."
 msgid "The project does not look like a filament sync result, left alone."
 msgstr "Проект не похож на итог синхронизации, не трогаю."
 
-msgid "The plugin works only with QIDI Q2, the printer selected in Orca is \"%s\"."
-msgstr "Плагин работает только с QIDI Q2, а в Orca выбран принтер «%s»."
+msgid "The plugin works only with QIDI Q2 and QIDI Plus 5, the printer selected in Orca is \"%s\"."
+msgstr "Плагин работает только с QIDI Q2 и QIDI Plus 5, а в Orca выбран принтер «%s»."
 
 msgid "the printer in Orca has no network address: set it in the printer connection settings"
 msgstr "у принтера в Orca не задан сетевой адрес: укажите его в настройках подключения принтера"
@@ -536,14 +536,14 @@ msgstr "к списку пластиков — чтобы отправлять �
 msgid "to Fluidd: to put in the Box card and the print window"
 msgstr "к Fluidd — чтобы установить карточку Box и окно печати"
 
-msgid "\"Fluidd patch\" brings back to Fluidd the Box controls QIDI removed in firmware %s."
-msgstr "«Fluidd patch» возвращает во Fluidd управление Box, которое QIDI убрала в прошивке %s."
+msgid "\"Fluidd patch\" brings back to Fluidd the Box controls QIDI removed."
+msgstr "«Fluidd patch» возвращает во Fluidd управление Box, которое QIDI убрала."
 
 msgid "A firmware update removes the patch. Install it again when the plugin supports the new firmware."
 msgstr "После обновления прошивки патч пропадёт. Установите его снова, когда плагин будет поддерживать новую прошивку."
 
-msgid "Brings back to Fluidd the Box controls QIDI removed in firmware %s."
-msgstr "Возвращает во Fluidd управление Box, которое QIDI убрала в прошивке %s."
+msgid "Brings back to Fluidd the Box controls QIDI removed."
+msgstr "Возвращает во Fluidd управление Box, которое QIDI убрала."
 
 msgid "Fluidd and Moonraker will be as they came from the factory: the Box card and the slot choice at printing leave Fluidd."
 msgstr "Fluidd и Moonraker станут такими, какими были с завода: карточка Box и выбор слотов при печати из Fluidd уйдут."
@@ -686,8 +686,8 @@ msgstr "панели Fluidd"
 msgid "In \"Filament list on the printer\" press \"Upload to the printer\" (the first time \"Connect\" comes first), then \"Reboot\": the printer screen and the Box see the new list only after a reboot. If you pressed \"Later\", reboot the printer yourself when it is idle."
 msgstr "В «Списке пластиков на принтере» нажмите «Отправить на принтер» (в первый раз сначала «Подключить»), потом «Перезагрузить»: экран принтера и Box увидят новый список только после перезагрузки. Если нажали «Позже», перезагрузите принтер сами, когда он свободен."
 
-msgid "The plugin works only with the QIDI Q2 on firmware %s and OrcaSlicer 2.5.2 or newer."
-msgstr "Плагин работает только с QIDI Q2 на прошивке %s и OrcaSlicer 2.5.2 или новее."
+msgid "The plugin works only with the QIDI Q2 on firmware %s, the QIDI Plus 5 on firmware %s and OrcaSlicer 2.5.2 or newer."
+msgstr "Плагин работает только с QIDI Q2 на прошивке %s, QIDI Plus 5 на прошивке %s и OrcaSlicer 2.5.2 или новее."
 
 msgid "Nothing goes to the printer by itself: the plugin first shows in a window what changes."
 msgstr "Сам по себе плагин ничего на принтер не пишет: сначала он показывает в окне, что изменится."
@@ -731,8 +731,8 @@ msgstr "— уже стоит"
 msgid "How to bring the Box slots into the project"
 msgstr "Как подтянуть слоты Box в проект"
 
-msgid "Your Q2 is added and connected in Orca, its profile is chosen on Prepare."
-msgstr "В Orca добавлен и подключён ваш Q2, на «Подготовке» выбран его профиль."
+msgid "Your printer is added and connected in Orca, its profile is chosen on Prepare."
+msgstr "В Orca добавлен и подключён ваш принтер, на «Подготовке» выбран его профиль."
 
 msgid "On Prepare, in the Filament block, press the filament sync button."
 msgstr "На «Подготовке» в блоке «Материал» нажмите кнопку синхронизации материалов."

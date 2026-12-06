@@ -34,8 +34,9 @@ function fetchText( filename, range ){
 }
 
 // Какие пластики использует файл - ищем в самом файле, по порядку; не нашли однозначно - спрашиваем.
-// Заодно в .gcode: свои SAVE_VARIABLE value_tN (при печати перезапишут выбор окна) и строка PRINT_START.
-// start: номер пластика старта, false - строки PRINT_START в файле нет, null - не знаем (большой файл)
+// Заодно в .gcode: свои SAVE_VARIABLE value_tN (при печати перезапишут выбор окна) и строка старта: PRINT_START
+// на Q2, BOX_PRINT_START на Plus 5.
+// start: номер пластика старта, false - строки старта в файле нет, null - не знаем (большой файл)
 export function analyzeFile( filename, meta ){
     const result = { tools: null, source: '', reason: '', fixed: {}, start: null, startAdded: false };
     const plain = !/\.3mf$/i.test( filename );
@@ -56,9 +57,10 @@ export function analyzeFile( filename, meta ){
             head.replace( /^SAVE_VARIABLE VARIABLE=value_t(\d+) VALUE=['"]+slot(\d+)['"]+/gim, ( line, t, slot ) => {
                 result.fixed[ parseInt( t, 10 ) ] = parseInt( slot, 10 );
             } );
-            // Старт: BOX_PRINT_START заправляет слот value_t<EXTRUDER>, без EXTRUDER - value_t0 (gcode_macro.cfg, PRINT_START);
-            // без PRINT_START Box на старте ничего не заправляет
-            const start = head.match( /^PRINT_START\b(.*)$/im );
+            // Старт: BOX_PRINT_START заправляет слот value_t<EXTRUDER>, без EXTRUDER - value_t0 (на Q2 его вызывает
+            // PRINT_START, gcode_macro.cfg); на Plus 5 BOX_PRINT_START стоит в G-коде сам (профиль Qidi X-Plus 5 в QIDI
+            // Studio и Orca), как он там выбирает слот - не проверено. Без этих строк Box на старте ничего не заправляет
+            const start = head.match( /^(?:BOX_PRINT_START|PRINT_START)\b(.*)$/im );
             if( start ){
                 const m = start[1].match( /\bEXTRUDER=(\d+)/i );
                 result.start = m ? parseInt( m[1], 10 ) : 0;

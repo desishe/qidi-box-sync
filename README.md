@@ -2,19 +2,20 @@ English | [Русский](README.ru.md)
 
 # QIDI Box Sync
 
-An OrcaSlicer plugin for the QIDI Q2 with the QIDI Box. All of it is on the **Q2 QidiBox** tab of Orca.
+An OrcaSlicer plugin for the QIDI Q2 and Plus 5 with the QIDI Box. All of it is on the **Q2 QidiBox** tab of Orca.
 
 - **Box slots** — after Orca's own filament sync it puts your filament profiles into the project, matched by the code
   of each slot.
 - **My profiles** — gives your filament profiles their Box codes (`box_code: <code>` in the filament notes).
 - **Filament list on the printer** — builds the list the printer screen and the Box know (the built-in QIDI list you
   choose plus your filaments) and sends it to the printer, after showing what changes.
-- **Fluidd patch** — brings back to Fluidd the Box card and the slot choice at printing that QIDI removed in firmware
-  01.01.03.04, and makes Moonraker give print files the right plate and thumbnails.
+- **Fluidd patch** — brings back the Box card and the slot choice at printing, and makes Moonraker give print files
+  the right plate and thumbnails.
 
 Nothing goes to the printer by itself: every change is shown in a window first.
 
-**Works only with the QIDI Q2 on firmware 01.01.03.04 and OrcaSlicer 2.5.2 or newer.** The interface is in English and Russian.
+**Supported firmware: QIDI Q2 01.01.03.04 and QIDI Plus 5 01.01.02.02.** Use OrcaSlicer 2.5.2 or newer and select
+the corresponding printer profile (`Qidi X-Plus 5` for the Plus 5). The interface is in English and Russian.
 
 > Your printer, your call: use the plugin at your own risk; the author takes no responsibility for damage caused by
 > misuse. You have been warned.

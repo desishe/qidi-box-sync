@@ -9,7 +9,15 @@ import urllib.request
 
 from .i18n import _
 
-FIRMWARE = '01.01.03.04'  # the only printer firmware the plugin works with: its filament list is in data/
+FIRMWARE = '01.01.03.04'  # the only Q2 firmware the plugin works with: its filament list is in data/
+PLUS5_FIRMWARE = '01.01.02.02'  # the only Plus 5 firmware the plugin works with: its filament list is the same
+Q2_MODEL = 'Qidi Q2'  # printer_model of the Orca printer profiles
+PLUS5_MODEL = 'Qidi X-Plus 5'
+# printer_model -> (the printer screen agent in Moonraker, the firmware, the home folder)
+PRINTER_FIRMWARE = {
+    Q2_MODEL: ('QD_Q2', FIRMWARE, '/home/mks'),
+    PLUS5_MODEL: ('QD_PLUS5', PLUS5_FIRMWARE, '/home/qidi'),
+}
 LINK = '.qidi_filaments'  # ~/printer_data/config/.qidi_filaments -> ~/QIDI_Client/resource/filament_config
 BASE_FILE = 'filament-0.4.json'  # the only file the screen and the Box read (the path is built into them)
 FLUIDD_LINK = '.qidi_fluidd'  # ~/printer_data/config/.qidi_fluidd -> ~/fluidd, the web folder nginx serves
@@ -17,11 +25,12 @@ FLUIDD_LINK = '.qidi_fluidd'  # ~/printer_data/config/.qidi_fluidd -> ~/fluidd, 
 # that is there when the link works). Its own folder Moonraker refuses even through a link (reserved path): files
 # for it go through STAGE and a shell command.
 LINKS = {
-    LINK: ('/home/mks/QIDI_Client/resource/filament_config', BASE_FILE),
-    FLUIDD_LINK: ('/home/mks/fluidd', 'index.html'),
+    LINK: ('QIDI_Client/resource/filament_config', BASE_FILE),
+    FLUIDD_LINK: ('fluidd', 'index.html'),
 }
 STAGE = '.qidi_box_sync'  # ~/printer_data/config/.qidi_box_sync/: files the plugin hands over to shell commands
 LINK_CFG_DIR, LINK_CFG = 'klipper-macros-qd', 'qidi_box_sync.cfg'  # printer.cfg includes klipper-macros-qd/*.cfg
+MAX_BOXES = 4  # slots 0–15 are Box slots, 16 is the external spool
 
 
 def shell_command(i):
@@ -40,27 +49,29 @@ def shell_cfg_text(what, commands, verbose=False):
     )
 
 
-def link_cfg_text(links):
+def link_cfg_text(links, home):
     """The temporary Klipper file that makes the links: one shell command each."""
     return shell_cfg_text(
         'make the %s link' % ', '.join(links),
-        ['ln -sn %s /home/mks/printer_data/config/%s' % (LINKS[link][0], link) for link in links],
+        ['ln -sn %s/%s %s/printer_data/config/%s' % (home, LINKS[link][0], home, link) for link in links],
     )
 
 
 class Printer:
-    """One QIDI Q2 reached through Moonraker. Writes only on the plugin's explicit steps; never controls the Box."""
+    """One QIDI Q2 or Plus 5 reached through Moonraker. Writes only on the plugin's explicit steps; never controls the
+    Box."""
 
     rebooted_at = 0.0  # when the plugin last rebooted a printer: meanwhile the tab says so instead of errors
 
-    def __init__(self, ip):
+    def __init__(self, ip, model=Q2_MODEL):
         self.ip = ip
+        self.agent, self.expected_firmware, self.home = PRINTER_FIRMWARE[model]
 
     @classmethod
-    def from_host(cls, host):
+    def from_host(cls, host, model=Q2_MODEL):
         """From Orca's print_host ("http://192.168.1.50:7125/..."): the address only."""
         host = str(host or '').strip().strip('"')
-        return cls(re.sub(r'^\w+://', '', host).split('/')[0].split(':')[0])
+        return cls(re.sub(r'^\w+://', '', host).split('/')[0].split(':')[0], model)
 
     def request(self, path, data=None, method=None, headers=None, timeout=10):
         req = urllib.request.Request(
@@ -90,7 +101,7 @@ class Printer:
         version = self.firmware()
         out.update(
             online=True,
-            firmware={'version': version or '', 'ok': version == FIRMWARE},
+            firmware={'version': version or '', 'ok': version == self.expected_firmware},
             problem=self.unsupported(version),
         )
         return out
@@ -107,8 +118,8 @@ class Printer:
             return None
 
     def firmware(self):
-        """Firmware version as the printer screen program (agent QD_Q2) reports it to Moonraker, or None while it is
-        not connected (right after power-on). /server/client/info is QIDI's own addition, the spare source."""
+        """Firmware version as the printer screen program (agent QD_Q2, QD_PLUS5) reports it to Moonraker, or None while
+        it is not connected (right after power-on). /server/client/info is QIDI's own addition, the spare source."""
         sources = (
             ('/server/extensions/list', 'agents', 'name', 'version'),
             ('/server/client/info', 'clients', 'client_name', 'client_version'),
@@ -116,7 +127,7 @@ class Printer:
         for path, items, name, version in sources:
             try:
                 for item in json.loads(self.request(path))['result'][items]:
-                    if item.get(name) == 'QD_Q2':
+                    if item.get(name) == self.agent:
                         return str(item.get(version, ''))
             except (OSError, ValueError, KeyError):
                 continue
@@ -133,9 +144,10 @@ class Printer:
                 'Could not read the printer firmware version: the printer screen has not connected yet. '
                 'Try again in a minute.'
             )
-        if version != FIRMWARE:
+        if version != self.expected_firmware:
             return (
-                _('The plugin works only with printer firmware %s, the printer has %s.') % (FIRMWARE, version)
+                _('The plugin works only with printer firmware %s, the printer has %s.')
+                % (self.expected_firmware, version)
                 + ' '
                 + _(
                     'The built-in QIDI Box filament list in the plugin and what it reads from the Box come from that '
@@ -148,12 +160,18 @@ class Printer:
 
     def slots(self):
         """Slots of the online boxes: [{label, box, slot, code, vendor, name, type, color, present}]."""
+        objects = set(json.loads(self.request('/printer/objects/list'))['result']['objects'])
         status = self.query(
-            'multi_color_controller' + ''.join('&box_stepper%%20slot%d=runout_button' % n for n in range(4))
+            'multi_color_controller'
+            + ''.join(
+                '&box_stepper%%20slot%d=runout_button' % n
+                for n in range(MAX_BOXES * 4)
+                if 'box_stepper slot%d' % n in objects
+            )
         )
         box = status['multi_color_controller']['box']
         slots = []
-        for b in range(box.get('box_count', 1)):
+        for b in range(MAX_BOXES):
             if not box.get('box%d_is_online' % b):
                 continue
             for k in range(4):
@@ -169,7 +187,7 @@ class Printer:
                         'vendor': box.get(p + 'vendor_str', ''),
                         'name': box.get(p + 'filament_str', ''),
                         'type': box.get(p + 'filament_type', ''),
-                        'color': color[0],
+                        'color': color if isinstance(color, str) else color[0],
                         'present': stepper.get('runout_button', 0) == 0,
                     }
                 )
@@ -183,7 +201,7 @@ class Printer:
         status = self.query('multi_color_controller')['multi_color_controller']
         box = status.get('box', {})
         found = []
-        for b in range(box.get('box_count', 1)):
+        for b in range(MAX_BOXES):
             if box.get('box%d_is_online' % b):
                 for k in range(4):
                     p = 'box%d_filament_info_%d_' % (b, k)
@@ -339,7 +357,7 @@ class Printer:
     def make_link(self, links=(LINK,)):
         """Makes links of LINKS through temporary Klipper shell commands (Moonraker makes no links). Returns None, or a
         message why a link was not made."""
-        why, _lines = self.run_shell(link_cfg_text(links))
+        why, _lines = self.run_shell(link_cfg_text(links, self.home))
         if why:
             return why
         missing = [link for link in links if not self.has_link(link)]

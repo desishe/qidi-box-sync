@@ -12,7 +12,7 @@ import orca
 
 from .i18n import Lang, _
 from .paths import Paths
-from .printer import FIRMWARE
+from .printer import FIRMWARE, PLUS5_FIRMWARE
 
 # Orca 2.5.2 gives plugin pages six --orca-* colours, element defaults (every button green, 13px, body margin 0) and
 # the theme in <html data-orca-theme="light|dark">. Its borders and muted text are barely visible, so the plugin
@@ -111,14 +111,14 @@ def help_body():
                     '"Filament list on the printer" sends your filaments to the printer, so you can pick them on '
                     'its screen.'
                 ),
-                _('"Fluidd patch" brings back to Fluidd the Box controls QIDI removed in firmware %s.') % FIRMWARE,
+                _('"Fluidd patch" brings back to Fluidd the Box controls QIDI removed.'),
             ],
         ),
         (
             _('How to bring the Box slots into the project'),
             'ol',
             [
-                _('Your Q2 is added and connected in Orca, its profile is chosen on Prepare.'),
+                _('Your printer is added and connected in Orca, its profile is chosen on Prepare.'),
                 (
                     _('On Prepare, in the Filament block, press the filament sync button.'),
                     'help_sync_button.webp',
@@ -213,7 +213,11 @@ def help_body():
             _('Good to know'),
             'ul',
             [
-                _('The plugin works only with the QIDI Q2 on firmware %s and OrcaSlicer 2.5.2 or newer.') % FIRMWARE,
+                _(
+                    'The plugin works only with the QIDI Q2 on firmware %s, the QIDI Plus 5 on firmware %s and '
+                    'OrcaSlicer 2.5.2 or newer.'
+                )
+                % (FIRMWARE, PLUS5_FIRMWARE),
                 _('Nothing goes to the printer by itself: the plugin first shows in a window what changes.'),
                 _(
                     '"Connect": the plugin needs access to folders on the printer. It is done once and Klipper '
