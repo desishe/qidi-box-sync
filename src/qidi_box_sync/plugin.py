@@ -148,6 +148,7 @@ if PagesBase is not None:
             cmd = data.get('cmd')
             jobs = {
                 'refresh': lambda: None,
+                'refresh_slots': lambda: None,
                 'sync': lambda: SlotSync.run(),
                 'codes': lambda: self._codes(data.get('codes')),
                 'upload': BaseUpload.run,
@@ -160,7 +161,7 @@ if PagesBase is not None:
                 return
             # a long step of the job (the printer setup) says on the tab what it is doing
             Progress.show = lambda text: self.post_message({'type': 'progress', 'text': text})
-            if not Work.later(jobs[cmd], self._done):
+            if not Work.later(jobs[cmd], lambda result: self._done(result, cmd == 'refresh_slots')):
                 self.post_message(
                     {
                         'type': 'notice',
@@ -182,12 +183,12 @@ if PagesBase is not None:
             editor = CodeEditor()
             return Result(editor.error, 'error') if editor.error else editor.write(choices)
 
-        def _done(self, result):
+        def _done(self, result, slots_only=False):
             try:
-                state = TabState.collect()
+                state = TabState.collect(slots_only)
             except Exception as e:  # noqa: BLE001 - the plugin boundary: the error goes to the tab, not into Orca
                 state = {'error': _('Error: %s') % e}
-            state['type'] = 'state'
+            state.setdefault('type', 'state')  # 'slots' — the slots alone (the slots Refresh)
             if result is not None and result.level != 'quiet':
                 state['result'] = {'text': result.text, 'level': result.level}
             self.post_message(state)
