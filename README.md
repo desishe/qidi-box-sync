@@ -17,6 +17,8 @@ Nothing goes to the printer by itself: every change is shown in a window first.
 **Supported firmware: QIDI Q2 01.01.03.04 and QIDI Plus 5 01.01.02.02.** Use OrcaSlicer 2.5.2 or newer and select
 the corresponding printer profile (`Qidi X-Plus 5` for the Plus 5). The interface is in English and Russian.
 
+Compatibility with the QIDI Plus 5 was contributed by [Alexander Pron (pron82)](https://github.com/pron82).
+
 > Your printer, your call: use the plugin at your own risk; the author takes no responsibility for damage caused by
 > misuse. You have been warned.
 
