@@ -4,14 +4,14 @@ English | [Русский](README.ru.md)
 
 An OrcaSlicer plugin for QIDI printers with the QIDI Box. All of it is on the **Q2 QidiBox** tab of Orca.
 
-| Printer     | Firmware    | Printer profile in Orca |
-|-------------|-------------|-------------------------|
-| QIDI Q2     | 01.01.03.04 | `Qidi Q2`               |
-| QIDI Plus 5 | 01.01.02.02 | `Qidi X-Plus 5`         |
-| QIDI Max4   | 01.01.07.02 | `Qidi X-Max 4`          |
+| Printer     | Firmware    | Printer profile in Orca                           |
+|-------------|-------------|---------------------------------------------------|
+| QIDI Q2     | 01.01.03.04 | `Qidi Q2`                                         |
+| QIDI Plus 5 | 01.01.02.02 | `Qidi X-Plus 5`                                   |
+| QIDI Max4   | 01.01.07.02 | `Qidi X-Max 4` (not tested on a live printer yet) |
 
 Other firmware versions are not supported: the plugin says so and does nothing on the printer. OrcaSlicer 2.5.2 or
-newer. The Max4 is not tested on a printer yet.
+newer.
 
 - **Box slots** — after Orca's own filament sync it puts your filament profiles into the project, matched by the code
   of each slot.
