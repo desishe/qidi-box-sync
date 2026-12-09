@@ -3,7 +3,13 @@
 Versions: the plugin and Python use PEP 440 (`1.0.0b1`), git tags and releases — Semantic Versioning
 (`v1.0.0-beta.1`); both name the same version.
 
-## 1.0.7
+## 1.0.8 — 2026-12-09
+
+- QIDI Max4 on firmware 01.01.07.02 (`Qidi X-Max 4` in Orca), not tested on a printer yet. Checked against the
+  firmware package: its filament list, Fluidd and Moonraker's metadata.py are those of the Q2 01.01.03.04, its Box
+  module that of the Plus 5 01.01.02.02.
+
+## 1.0.7 — 2026-12-06
 
 - QIDI Plus 5 on firmware 01.01.02.02 (from the work of pron82): the printer is known by its Orca profile
   (`Qidi X-Plus 5`), the firmware by its screen program; the links and the Fluidd patch work in its home folder
