@@ -22,7 +22,7 @@ from .paths import Paths, read_text
 from .printer import FLUIDD_LINK, LINK, STAGE, shell_cfg_text
 from .windows import Window, para, pre, warn
 
-FACTORY_INDEX_MD5 = '738195a52705546a6785ccf8de669a5d'  # ~/fluidd/index.html of Q2 01.01.03.04, the same on Plus 5
+FACTORY_INDEX_MD5 = '738195a52705546a6785ccf8de669a5d'  # ~/fluidd/index.html of Q2 01.01.03.04, Plus 5, Max4
 FOLDER = 'qidi_box_sync'  # ~/fluidd/qidi_box_sync/: our files, named after the plugin
 ANCHOR = 'src="./assets/index-nyEzQB9T.js"></script>\n'  # the line of the Fluidd build; ours goes right after it
 # our line; ?v= (the first 8 characters of the MD5 of box.js) makes the browser fetch a new box.js: nginx serves it
@@ -31,7 +31,7 @@ SCRIPT_RE = re.compile(r'^    <script defer src="\./qidi_box_sync/box\.js(?:\?v=
 INDEX = FLUIDD_LINK + '/index.html'
 METADATA = 'metadata.py'
 METADATA_DIR = 'moonraker/moonraker/components/file_manager'  # in the home folder
-FACTORY_METADATA_MD5 = 'fea5d8481843b83a44d7d3a4d289052d'  # metadata.py of Q2 01.01.03.04 (and .02), the same on Plus 5
+FACTORY_METADATA_MD5 = 'fea5d8481843b83a44d7d3a4d289052d'  # metadata.py of Q2 01.01.03.04 (.02), Plus 5, Max4
 # in the head of every version of our metadata.py: the plugin replaces such a file as its own, an older one too
 METADATA_MARK = 'by the QIDI Box Sync project'
 

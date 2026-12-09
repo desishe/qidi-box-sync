@@ -58,8 +58,8 @@ msgstr "Отменено."
 msgid "The project does not look like a filament sync result, left alone."
 msgstr "Проект не похож на итог синхронизации, не трогаю."
 
-msgid "The plugin works only with QIDI Q2 and QIDI Plus 5, the printer selected in Orca is \"%s\"."
-msgstr "Плагин работает только с QIDI Q2 и QIDI Plus 5, а в Orca выбран принтер «%s»."
+msgid "The plugin works only with QIDI Q2, QIDI Plus 5 and QIDI Max4, the printer selected in Orca is \"%s\"."
+msgstr "Плагин работает только с QIDI Q2, QIDI Plus 5 и QIDI Max4, а в Orca выбран принтер «%s»."
 
 msgid "the printer in Orca has no network address: set it in the printer connection settings"
 msgstr "у принтера в Orca не задан сетевой адрес: укажите его в настройках подключения принтера"
@@ -686,8 +686,8 @@ msgstr "панели Fluidd"
 msgid "In \"Filament list on the printer\" press \"Upload to the printer\" (the first time \"Connect\" comes first), then \"Reboot\": the printer screen and the Box see the new list only after a reboot. If you pressed \"Later\", reboot the printer yourself when it is idle."
 msgstr "В «Списке пластиков на принтере» нажмите «Отправить на принтер» (в первый раз сначала «Подключить»), потом «Перезагрузить»: экран принтера и Box увидят новый список только после перезагрузки. Если нажали «Позже», перезагрузите принтер сами, когда он свободен."
 
-msgid "The plugin works only with the QIDI Q2 on firmware %s, the QIDI Plus 5 on firmware %s and OrcaSlicer 2.5.2 or newer."
-msgstr "Плагин работает только с QIDI Q2 на прошивке %s, QIDI Plus 5 на прошивке %s и OrcaSlicer 2.5.2 или новее."
+msgid "The plugin works only with the QIDI Q2 on firmware %s, the QIDI Plus 5 on firmware %s, the QIDI Max4 on firmware %s and OrcaSlicer 2.5.2 or newer."
+msgstr "Плагин работает только с QIDI Q2 на прошивке %s, QIDI Plus 5 на прошивке %s, QIDI Max4 на прошивке %s и OrcaSlicer 2.5.2 или новее."
 
 msgid "Nothing goes to the printer by itself: the plugin first shows in a window what changes."
 msgstr "Сам по себе плагин ничего на принтер не пишет: сначала он показывает в окне, что изменится."

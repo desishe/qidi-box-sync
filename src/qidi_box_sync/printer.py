@@ -11,12 +11,15 @@ from .i18n import _
 
 FIRMWARE = '01.01.03.04'  # the only Q2 firmware the plugin works with: its filament list is in data/
 PLUS5_FIRMWARE = '01.01.02.02'  # the only Plus 5 firmware the plugin works with: its filament list is the same
+MAX4_FIRMWARE = '01.01.07.02'  # the only Max4 firmware: its filament list and Fluidd are those of the Q2
 Q2_MODEL = 'Qidi Q2'  # printer_model of the Orca printer profiles
 PLUS5_MODEL = 'Qidi X-Plus 5'
+MAX4_MODEL = 'Qidi X-Max 4'
 # printer_model -> (the printer screen agent in Moonraker, the firmware, the home folder)
 PRINTER_FIRMWARE = {
     Q2_MODEL: ('QD_Q2', FIRMWARE, '/home/mks'),
     PLUS5_MODEL: ('QD_PLUS5', PLUS5_FIRMWARE, '/home/qidi'),
+    MAX4_MODEL: ('QD_MAX4', MAX4_FIRMWARE, '/home/qidi'),
 }
 LINK = '.qidi_filaments'  # ~/printer_data/config/.qidi_filaments -> ~/QIDI_Client/resource/filament_config
 BASE_FILE = 'filament-0.4.json'  # the only file the screen and the Box read (the path is built into them)
@@ -58,7 +61,7 @@ def link_cfg_text(links, home):
 
 
 class Printer:
-    """One QIDI Q2 or Plus 5 reached through Moonraker. Writes only on the plugin's explicit steps; never controls the
+    """One QIDI Q2, Plus 5 or Max4 reached through Moonraker. Writes only on the plugin's explicit steps; never controls the
     Box."""
 
     rebooted_at = 0.0  # when the plugin last rebooted a printer: meanwhile the tab says so instead of errors
@@ -118,7 +121,7 @@ class Printer:
             return None
 
     def firmware(self):
-        """Firmware version as the printer screen program (agent QD_Q2, QD_PLUS5) reports it to Moonraker, or None while
+        """Firmware version as the printer screen program (agent QD_Q2, QD_PLUS5, QD_MAX4) reports it to Moonraker, or None while
         it is not connected (right after power-on). /server/client/info is QIDI's own addition, the spare source."""
         sources = (
             ('/server/extensions/list', 'agents', 'name', 'version'),

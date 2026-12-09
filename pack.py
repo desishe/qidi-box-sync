@@ -21,10 +21,10 @@ import zipfile
 import build
 import install
 
-INSTALL = """QIDI Box Sync {version} - OrcaSlicer plugin for the QIDI Q2 and Plus 5 with the QIDI Box
+INSTALL = """QIDI Box Sync {version} - OrcaSlicer plugin for the QIDI Q2, Plus 5 and Max4 with the QIDI Box
 
-Needs: OrcaSlicer 2.5.2 or newer, QIDI Q2 on firmware 01.01.03.04 or QIDI Plus 5 on firmware 01.01.02.02,
-the printer added in Orca with its network address.
+Needs: OrcaSlicer 2.5.2 or newer, QIDI Q2 on firmware 01.01.03.04, QIDI Plus 5 on firmware 01.01.02.02
+or QIDI Max4 on firmware 01.01.07.02, the printer added in Orca with its network address.
 
 1. In OrcaSlicer: the menu ≡ next to File > Help > Show Configuration Folder (on macOS Help in the menu bar).
    Unpack the folder qidi_box_sync into orca_plugins there (create orca_plugins if there is none):
@@ -50,10 +50,10 @@ caused by misuse. You have been warned.
 
 ----
 
-QIDI Box Sync {version} - плагин OrcaSlicer для QIDI Q2 и Plus 5 с QIDI Box
+QIDI Box Sync {version} - плагин OrcaSlicer для QIDI Q2, Plus 5 и Max4 с QIDI Box
 
-Нужно: OrcaSlicer 2.5.2 или новее, QIDI Q2 с прошивкой 01.01.03.04 или QIDI Plus 5 с прошивкой 01.01.02.02,
-принтер добавлен в Orca с сетевым адресом.
+Нужно: OrcaSlicer 2.5.2 или новее, QIDI Q2 с прошивкой 01.01.03.04, QIDI Plus 5 с прошивкой 01.01.02.02
+или QIDI Max4 с прошивкой 01.01.07.02, принтер добавлен в Orca с сетевым адресом.
 
 1. В OrcaSlicer: меню ≡ рядом с «Файлом» > Помощь > Открыть папку слайсера (на macOS «Помощь» в строке меню).
    Распакуйте папку qidi_box_sync в orca_plugins внутри неё (если папки orca_plugins нет - создайте):

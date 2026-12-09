@@ -12,7 +12,7 @@ import orca
 
 from .i18n import Lang, _
 from .paths import Paths
-from .printer import FIRMWARE, PLUS5_FIRMWARE
+from .printer import FIRMWARE, MAX4_FIRMWARE, PLUS5_FIRMWARE
 
 # Orca 2.5.2 gives plugin pages six --orca-* colours, element defaults (every button green, 13px, body margin 0) and
 # the theme in <html data-orca-theme="light|dark">. Its borders and muted text are barely visible, so the plugin
@@ -214,10 +214,10 @@ def help_body():
             'ul',
             [
                 _(
-                    'The plugin works only with the QIDI Q2 on firmware %s, the QIDI Plus 5 on firmware %s and '
-                    'OrcaSlicer 2.5.2 or newer.'
+                    'The plugin works only with the QIDI Q2 on firmware %s, the QIDI Plus 5 on firmware %s, the '
+                    'QIDI Max4 on firmware %s and OrcaSlicer 2.5.2 or newer.'
                 )
-                % (FIRMWARE, PLUS5_FIRMWARE),
+                % (FIRMWARE, PLUS5_FIRMWARE, MAX4_FIRMWARE),
                 _('Nothing goes to the printer by itself: the plugin first shows in a window what changes.'),
                 _(
                     '"Connect": the plugin needs access to folders on the printer. It is done once and Klipper '

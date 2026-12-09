@@ -120,15 +120,15 @@ class OrcaApp:
 
     @staticmethod
     def unsupported_model():
-        """A message when the printer selected in Orca is not a QIDI Q2 or Plus 5 (printer_model of its profile), else
+        """A message when the printer selected in Orca is not a QIDI Q2, Plus 5 or Max4 (printer_model of its profile), else
         None."""
         printer = orca.host.preset_bundle().current_printer_preset()
         model = first_value(printer.config_value('printer_model'))
         if model in PRINTER_FIRMWARE:
             return None
-        return _('The plugin works only with QIDI Q2 and QIDI Plus 5, the printer selected in Orca is "%s".') % (
-            model or printer.name
-        )
+        return _(
+            'The plugin works only with QIDI Q2, QIDI Plus 5 and QIDI Max4, the printer selected in Orca is "%s".'
+        ) % (model or printer.name)
 
     @staticmethod
     def set_filament(number, name):

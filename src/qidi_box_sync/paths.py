@@ -44,7 +44,7 @@ class Paths:
 
     @classmethod
     def factory(cls):
-        """Factory filament list of Q2 firmware 01.01.03.04, the base of ours; Plus 5 01.01.02.02 has the same file."""
+        """Factory filament list of Q2 firmware 01.01.03.04, the base of ours; Plus 5 01.01.02.02 and Max4 01.01.07.02 have the same file."""
         return os.path.join(cls.data, 'filament-0.4.factory.json')
 
     @classmethod

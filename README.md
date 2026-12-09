@@ -2,7 +2,16 @@ English | [Русский](README.ru.md)
 
 # QIDI Box Sync
 
-An OrcaSlicer plugin for the QIDI Q2 and Plus 5 with the QIDI Box. All of it is on the **Q2 QidiBox** tab of Orca.
+An OrcaSlicer plugin for QIDI printers with the QIDI Box. All of it is on the **Q2 QidiBox** tab of Orca.
+
+| Printer     | Firmware    | Printer profile in Orca |
+|-------------|-------------|-------------------------|
+| QIDI Q2     | 01.01.03.04 | `Qidi Q2`               |
+| QIDI Plus 5 | 01.01.02.02 | `Qidi X-Plus 5`         |
+| QIDI Max4   | 01.01.07.02 | `Qidi X-Max 4`          |
+
+Other firmware versions are not supported: the plugin says so and does nothing on the printer. OrcaSlicer 2.5.2 or
+newer. The Max4 is not tested on a printer yet.
 
 - **Box slots** — after Orca's own filament sync it puts your filament profiles into the project, matched by the code
   of each slot.
@@ -14,8 +23,7 @@ An OrcaSlicer plugin for the QIDI Q2 and Plus 5 with the QIDI Box. All of it is 
 
 Nothing goes to the printer by itself: every change is shown in a window first.
 
-**Supported firmware: QIDI Q2 01.01.03.04 and QIDI Plus 5 01.01.02.02.** Use OrcaSlicer 2.5.2 or newer and select
-the corresponding printer profile (`Qidi X-Plus 5` for the Plus 5). The interface is in English and Russian.
+The interface is in English and Russian.
 
 Compatibility with the QIDI Plus 5 was contributed by [Alexander Pron (pron82)](https://github.com/pron82).
 

@@ -24,7 +24,7 @@ from qidi_box_sync.matching import ProfileMatcher
 from qidi_box_sync.notes import CODE_LINE_RE, escape, unescape, with_code, with_variant
 from qidi_box_sync.orca_app import OrcaApp, Profile
 from qidi_box_sync.paths import Paths
-from qidi_box_sync.printer import FIRMWARE, PLUS5_MODEL, Printer, link_cfg_text
+from qidi_box_sync.printer import FIRMWARE, MAX4_MODEL, PLUS5_MODEL, Printer, link_cfg_text
 from qidi_box_sync.windows import Window
 
 PARENTS = os.path.join(HERE, 'data', 'orca_parents')  # Orca 2.5.2 system profiles the mirror profiles inherit
@@ -175,6 +175,20 @@ class FirmwareTest(unittest.TestCase):
         self.assertEqual(status['firmware'], {'version': '01.01.02.02', 'ok': True})
         self.assertIsNone(status['problem'])
         self.assertIsNotNone(FakePrinter('1.2.3.4').status()['problem'])
+
+    def test_max4_firmware(self):
+        """The Max4 is checked by its own agent and firmware, its home is /home/qidi."""
+
+        class FakePrinter(Printer):
+            def request(self, path, data=None, method=None, headers=None, timeout=10):
+                if path == '/printer/info':
+                    return b'{"result": {"state": "ready"}}'
+                return b'{"result": {"agents": [{"name": "QD_MAX4", "version": "01.01.07.02"}]}}'
+
+        printer = FakePrinter('1.2.3.4', MAX4_MODEL)
+        self.assertEqual(printer.status()['firmware'], {'version': '01.01.07.02', 'ok': True})
+        self.assertEqual(printer.home, '/home/qidi')
+        self.assertIsNotNone(FakePrinter('1.2.3.4', PLUS5_MODEL).status()['problem'])
 
 
 class AssignedTest(unittest.TestCase):
