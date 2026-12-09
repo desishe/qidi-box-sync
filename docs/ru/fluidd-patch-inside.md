@@ -2,7 +2,8 @@
 
 # Fluidd patch изнутри
 
-Что [Fluidd patch](fluidd-patch.md) меняет на принтере и что делает во Fluidd. Прошивка 01.01.03.04 QIDI Q2.
+Что [Fluidd patch](fluidd-patch.md) меняет на принтере и что делает во Fluidd. QIDI Q2 на прошивке 01.01.03.04,
+QIDI Plus 5 на 01.01.02.02, QIDI Max4 на 01.01.07.02: Fluidd и metadata.py у них одинаковые.
 
 ## Что меняется на принтере
 

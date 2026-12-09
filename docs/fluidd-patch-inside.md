@@ -2,8 +2,8 @@ English | [Русский](ru/fluidd-patch-inside.md)
 
 # Fluidd patch inside
 
-What the [Fluidd patch](fluidd-patch.md) changes on the printer and what it does in Fluidd. Firmware 01.01.03.04 of
-the QIDI Q2.
+What the [Fluidd patch](fluidd-patch.md) changes on the printer and what it does in Fluidd. QIDI Q2 on firmware 01.01.03.04,
+QIDI Plus 5 on 01.01.02.02, QIDI Max4 on 01.01.07.02: their Fluidd and metadata.py are the same.
 
 ## What changes on the printer
 
