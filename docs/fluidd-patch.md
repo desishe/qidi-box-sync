@@ -70,7 +70,6 @@ hold the mouse over it to see why. The external spool has no buttons: it is hand
 1. The first time press "Connect": this is done once, takes under a minute, the printer must not be printing. Then
    press "Install".
 2. See in the window what changes and press "Install".
-3. Reload Fluidd: in the browser and on the Device tab of Orca.
 
 Files uploaded before get the right plate and pictures once they are uploaded again.
 

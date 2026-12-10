@@ -235,7 +235,7 @@ class FluiddFix:
     @classmethod
     def to_moonraker(cls, printer, name, text, thumbnail_action=None):
         """Puts text into STAGE/name and has it copied over Moonraker's metadata.py. None, or a Result why not."""
-        Progress.show(_('Putting metadata.py into Moonraker: Klipper restarts, under a minute…'))
+        Progress.show(_('Writing Moonraker files. Klipper will restart…'))
         if thumbnail_action:
             thumbnail = (
                 printer.read_config(STAGE + '/' + THUMBNAIL_APPLIED)
@@ -298,7 +298,6 @@ class FluiddFix:
         thumbnail_action = 'install' if 'file_manager.py' in differ else None
         moonraker = METADATA in differ or thumbnail_action is not None
         restart_moonraker = moonraker or cls.restart_pending(printer)
-        fluidd = 'box.js' in differ or 'index.html' in differ
         if not differ and not restart_moonraker:
             return Result(_('The Fluidd patch on the printer is already like this.'), 'info')
 
@@ -315,14 +314,10 @@ class FluiddFix:
         if differ:
             body += para(_('Will be written: %s.') % ', '.join(differ))
         if moonraker:
-            body += warn(
-                _('To put metadata.py into Moonraker, Klipper restarts once. The printer must not be printing.')
-            )
+            body += warn(_('Klipper will restart to write the Moonraker files. The printer must be idle.'))
             body += warn(_('Moonraker will restart after its files are updated.'))
         elif restart_moonraker:
             body += warn(_('Moonraker will restart to apply the files already written.'))
-        if fluidd:
-            body += para(_('Open Fluidd pages refresh after the update if they support automatic refresh.'))
         if diff:
             body += '<details><summary>%s</summary>%s</details>' % (
                 html.escape(_('Details (the index.html difference)')),
@@ -350,10 +345,7 @@ class FluiddFix:
             failed = cls.activate_moonraker(printer)
             if failed:
                 return failed
-        message = _('The Fluidd patch is installed.')
-        if fluidd:
-            message += ' ' + _('If an open Fluidd page did not refresh, reload it once.')
-        return Result(message, 'info')
+        return Result(_('The Fluidd patch is installed.'), 'info')
 
     @classmethod
     def remove(cls):
@@ -383,9 +375,7 @@ class FluiddFix:
         elif moonraker:
             body += para(_('The factory Moonraker files will be restored.'))
         if moonraker:
-            body += warn(
-                _('To put metadata.py into Moonraker, Klipper restarts once. The printer must not be printing.')
-            )
+            body += warn(_('Klipper will restart to write the Moonraker files. The printer must be idle.'))
             body += warn(_('Moonraker will restart after its factory files are restored.'))
         if moonraker:
             body += cls.moonraker_details(printer, 'metadata.factory', thumbnail_action)
@@ -412,7 +402,4 @@ class FluiddFix:
             if failed:
                 return failed
             printer.delete_config(STAGE, folder=True)  # Moonraker has the factory file: nothing of ours is left
-        message = _('The Fluidd patch was removed.')
-        if fluidd:
-            message += ' ' + _('If an open Fluidd page did not refresh, reload it once.')
-        return Result(message, 'info')
+        return Result(_('The Fluidd patch was removed.'), 'info')

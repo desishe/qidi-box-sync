@@ -1716,45 +1716,6 @@
   const PrintDialog = __component__.exports;
   let mounted = [];
   let dialog = null;
-  function watchPatch(script) {
-    const indexUrl = new URL("../index.html", script.src);
-    const scripts = 'script[src="./assets/index-nyEzQB9T.js"]';
-    const patch = 'script[src^="./qidi_box_sync/box.js"]';
-    let revision = null;
-    async function check() {
-      var _a;
-      try {
-        if (document.hidden || dialog) {
-          return;
-        }
-        const response = await fetch(indexUrl, { cache: "no-store" });
-        if (!response.ok) {
-          return;
-        }
-        const index = new DOMParser().parseFromString(await response.text(), "text/html");
-        if (!index.querySelector(scripts)) {
-          return;
-        }
-        if (((_a = index.querySelector(patch)) == null ? void 0 : _a.getAttribute("src")) !== script.getAttribute("src")) {
-          location.reload();
-          return;
-        }
-        const box2 = await fetch(script.src, { method: "HEAD", cache: "no-store" });
-        if (box2.ok) {
-          const updated = box2.headers.get("ETag");
-          if (revision && updated && updated !== revision) {
-            location.reload();
-            return;
-          }
-          revision = updated;
-        }
-      } catch {
-      } finally {
-        setTimeout(check, 1e4);
-      }
-    }
-    check();
-  }
   function findComponent(test) {
     let found = null;
     const walk = (vm) => {
@@ -1887,9 +1848,6 @@
       }
     }).observe(document.body, { childList: true, subtree: true });
     mount();
-  }
-  if (document.currentScript) {
-    watchPatch(document.currentScript);
   }
   start();
 })();

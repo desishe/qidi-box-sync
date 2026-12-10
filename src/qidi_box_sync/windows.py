@@ -305,7 +305,6 @@ def fluidd_help():
                         'not be printing. Then press "Install".'
                     ),
                     _('See in the window what changes and press "Install".'),
-                    _('Reload Fluidd: in the browser and on the Device tab of Orca.'),
                 ],
             ),
             (_('How to remove'), 'ul', [_('Press "Remove": Fluidd is as it came from the factory again.')]),

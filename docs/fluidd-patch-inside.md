@@ -49,8 +49,7 @@ the new thumbnail path when a `.gcode.3mf` file is renamed. It checks the factor
 
 **Remove** restores the Moonraker files, then removes the line from `index.html`, the Fluidd `qidi_box_sync` folder
 and the staged files in `.qidi_box_sync/`. The plugin restarts Moonraker once after writing any Moonraker files.
-Open Fluidd pages with this version of `box.js` reload when they detect a change to the Fluidd files. For a page
-still running an earlier version, reload it once.
+Fluidd loads the new files the next time the page opens.
 
 ## What box.js does in Fluidd
 

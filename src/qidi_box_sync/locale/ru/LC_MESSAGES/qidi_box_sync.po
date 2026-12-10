@@ -602,8 +602,8 @@ msgstr "Если Klipper не запустится с этим файлом, п�
 msgid "Details (the command for Moonraker)"
 msgstr "Подробнее (команда для Moonraker)"
 
-msgid "To put metadata.py into Moonraker, Klipper restarts once. The printer must not be printing."
-msgstr "Чтобы положить metadata.py в Moonraker, Klipper один раз перезапустится. Принтер в это время не должен печатать."
+msgid "Klipper will restart to write the Moonraker files. The printer must be idle."
+msgstr "Для записи файлов Moonraker Klipper перезапустится. Принтер должен быть свободен."
 
 msgid "The list is not connected yet."
 msgstr "Список ещё не подключён."
@@ -638,15 +638,6 @@ msgstr "Подключено. Теперь можно установить Fluid
 msgid "The plugin connects and deletes the service file."
 msgstr "Плагин подключается и удаляет служебный файл."
 
-msgid "After the installation reload Fluidd: in the browser and on the Device tab of Orca. Files uploaded before get the right plate and pictures once they are uploaded again."
-msgstr "После установки обновите Fluidd — в браузере и во вкладке «Принтер» Orca. Файлы, загруженные раньше, получат верную пластину и картинки, когда их загрузить заново."
-
-msgid "After that reload Fluidd: in the browser and on the Device tab of Orca."
-msgstr "После этого обновите Fluidd — в браузере и во вкладке «Принтер» Orca."
-
-msgid "The Fluidd patch is installed. Reload Fluidd: in the browser and on the Device tab of Orca."
-msgstr "Fluidd patch установлен. Обновите Fluidd — в браузере и во вкладке «Принтер» Orca."
-
 msgid "Moonraker refused the patch. Check metadata.py and file_manager.py on the printer."
 msgstr "Не удалось применить патч Moonraker. Проверьте metadata.py и file_manager.py на принтере."
 
@@ -677,29 +668,17 @@ msgstr "Не удалось перезапустить Moonraker: %s"
 msgid "Moonraker did not become ready after restarting."
 msgstr "Moonraker не вернулся в рабочее состояние после перезапуска."
 
-msgid "Open Fluidd pages refresh after the update if they support automatic refresh."
-msgstr "Открытые страницы Fluidd с поддержкой автообновления перезагрузятся."
-
 msgid "The Fluidd patch is installed."
 msgstr "Fluidd patch установлен."
 
 msgid "The Fluidd patch was removed."
 msgstr "Fluidd patch удалён."
 
-msgid "If an open Fluidd page did not refresh, reload it once."
-msgstr "Если открытая страница Fluidd не обновилась сама, обновите её один раз."
-
-msgid "Fluidd and Moonraker are the factory ones again. Reload Fluidd: in the browser and on the Device tab of Orca."
-msgstr "Fluidd и Moonraker снова заводские. Обновите Fluidd — в браузере и во вкладке «Принтер» Orca."
-
-msgid "Reload Fluidd: in the browser and on the Device tab of Orca."
-msgstr "Обновите Fluidd — в браузере и во вкладке «Принтер» Orca."
-
 msgid "Installed."
 msgstr "Установлен."
 
-msgid "Putting metadata.py into Moonraker: Klipper restarts, under a minute…"
-msgstr "Кладу metadata.py в Moonraker: Klipper перезапускается, это меньше минуты…"
+msgid "Writing Moonraker files. Klipper will restart…"
+msgstr "Записываем файлы Moonraker. Klipper перезапустится…"
 
 msgid "Fluidd gets back the Box card and the slot choice at printing, and print files get the right plate and pictures. In Fluidd the plugin adds its own file and one line to index.html, the rest of Fluidd stays as it is."
 msgstr "Во Fluidd вернутся карточка Box и выбор слотов при печати, у файлов печати будут верная пластина и картинки. Во Fluidd плагин добавляет свой файл и одну строку в index.html, остальное в нём не меняется."
