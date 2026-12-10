@@ -647,6 +647,48 @@ msgstr "После этого обновите Fluidd — в браузере и
 msgid "The Fluidd patch is installed. Reload Fluidd: in the browser and on the Device tab of Orca."
 msgstr "Fluidd patch установлен. Обновите Fluidd — в браузере и во вкладке «Принтер» Orca."
 
+msgid "Moonraker refused the patch. Check metadata.py and file_manager.py on the printer."
+msgstr "Не удалось применить патч Moonraker. Проверьте metadata.py и file_manager.py на принтере."
+
+msgid "Moonraker will restart after its files are updated."
+msgstr "Moonraker перезапустится после обновления своих файлов."
+
+msgid "Moonraker will restart after its factory files are restored."
+msgstr "Moonraker перезапустится после восстановления заводских файлов."
+
+msgid "The factory Moonraker files will be restored."
+msgstr "Будут восстановлены заводские файлы Moonraker."
+
+msgid "Moonraker still needs to restart to apply the files already written."
+msgstr "Файлы Moonraker записаны. Осталось перезапустить Moonraker."
+
+msgid "Moonraker will restart to apply the files already written."
+msgstr "Moonraker перезапустится, чтобы загрузить уже записанные файлы."
+
+msgid "Restarting Moonraker…"
+msgstr "Перезапускаем Moonraker…"
+
+msgid "Moonraker did not accept the restart request."
+msgstr "Moonraker не принял запрос на перезапуск."
+
+msgid "Could not restart Moonraker: %s"
+msgstr "Не удалось перезапустить Moonraker: %s"
+
+msgid "Moonraker did not become ready after restarting."
+msgstr "Moonraker не вернулся в рабочее состояние после перезапуска."
+
+msgid "Open Fluidd pages refresh after the update if they support automatic refresh."
+msgstr "Открытые страницы Fluidd с поддержкой автообновления перезагрузятся."
+
+msgid "The Fluidd patch is installed."
+msgstr "Fluidd patch установлен."
+
+msgid "The Fluidd patch was removed."
+msgstr "Fluidd patch удалён."
+
+msgid "If an open Fluidd page did not refresh, reload it once."
+msgstr "Если открытая страница Fluidd не обновилась сама, обновите её один раз."
+
 msgid "Fluidd and Moonraker are the factory ones again. Reload Fluidd: in the browser and on the Device tab of Orca."
 msgstr "Fluidd и Moonraker снова заводские. Обновите Fluidd — в браузере и во вкладке «Принтер» Orca."
 

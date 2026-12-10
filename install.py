@@ -20,6 +20,7 @@ FLUIDD = os.path.join(build.ROOT, 'fluidd', 'dist')
 MOONRAKER = {
     'metadata.py': os.path.join(build.ROOT, 'moonraker', 'metadata.py'),
     'metadata.factory': os.path.join(build.ROOT, 'moonraker', 'metadata.factory.py'),
+    'thumbnail_move.py': os.path.join(build.ROOT, 'moonraker', 'thumbnail_move.py'),
 }
 
 

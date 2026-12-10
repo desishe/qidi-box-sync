@@ -7,6 +7,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)  # tools/orca_box_sync
@@ -638,6 +639,75 @@ class MatcherTest(unittest.TestCase):
 
 
 class FluiddTest(unittest.TestCase):
+    def test_install_updates_only_the_changed_part(self):
+        printer = Mock()
+        printer.ip = '1.2.3.4'
+        factory_index = ANCHOR
+        index = ANCHOR + script_line('box')
+        for changed, pending, update_files, restart, puts in (
+            (['box.js', 'index.html'], False, False, False, ['box.js', 'index.html']),
+            (['metadata.py'], False, True, True, []),
+            ([], True, False, True, []),
+        ):
+            with (
+                self.subTest(changed=changed, pending=pending),
+                patch.object(FluiddFix, 'ready', return_value=(printer, index, 'meta', {'box.js': 'box'}, 'meta', '')),
+                patch.object(FluiddFix, 'factory_part', return_value=factory_index),
+                patch.object(FluiddFix, 'differs', return_value=changed),
+                patch.object(FluiddFix, 'restart_pending', return_value=pending),
+                patch.object(FluiddFix, 'moonraker_details', return_value=''),
+                patch.object(FluiddFix, 'to_moonraker', return_value=None) as write,
+                patch.object(FluiddFix, 'put', return_value=None) as put,
+                patch.object(FluiddFix, 'activate_moonraker', return_value=None) as activate,
+                patch.object(Window, 'confirm', return_value=True) as confirm,
+            ):
+                self.assertEqual(FluiddFix.install().level, 'info')
+                self.assertEqual(write.called, update_files)
+                self.assertEqual(activate.called, restart)
+                self.assertEqual([call.args[2] for call in put.call_args_list], puts)
+                self.assertNotIn('Will be written: Moonraker', confirm.call_args.args[1])
+
+    def test_restore_factory_moonraker_without_touching_fluidd(self):
+        printer = Mock()
+        printer.ip = '1.2.3.4'
+        printer.read_config.return_value = None
+        with (
+            patch.object(FluiddFix, 'ready', return_value=(printer, ANCHOR, 'ours', {}, '', 'factory')),
+            patch.object(FluiddFix, 'factory_part', return_value=ANCHOR),
+            patch.object(FluiddFix, 'moonraker_details', return_value=''),
+            patch.object(FluiddFix, 'to_moonraker', return_value=None) as restore,
+            patch.object(FluiddFix, 'activate_moonraker', return_value=None) as activate,
+            patch.object(FluiddFix, 'put') as put,
+            patch.object(Window, 'confirm', return_value=True),
+        ):
+            self.assertEqual(FluiddFix.remove().level, 'info')
+            restore.assert_called_once_with(printer, 'metadata.factory', 'factory', None)
+            activate.assert_called_once_with(printer)
+            put.assert_not_called()
+            printer.delete_config.assert_called_once_with('.qidi_box_sync', folder=True)
+
+    @patch('qidi_box_sync.printer.time.sleep')
+    def test_wait_for_moonraker_after_restart(self, sleep):
+        printer = Printer('1.2.3.4')
+        printer.busy = Mock(return_value=None)
+        printer.request = Mock(
+            side_effect=[
+                b'{"result":"ok"}',
+                OSError('restarting'),
+                b'{"result":{"components":["file_manager"],"klippy_state":"startup"}}',
+                b'{"result":{"components":["file_manager"],"klippy_state":"ready"}}',
+            ]
+        )
+        self.assertIsNone(printer.restart_moonraker())
+        self.assertEqual(printer.request.call_count, 4)
+        self.assertEqual(printer.request.call_args_list[0].args, ('/server/restart', b'', 'POST'))
+        self.assertEqual(printer.request.call_args_list[-1].args, ('/server/info',))
+        sleep.assert_any_call(2)
+
+        printer.request = Mock(return_value=b'{"result":"refused"}')
+        self.assertIn('did not accept', printer.restart_moonraker())
+        printer.request.assert_called_once()
+
     @unittest.skipUnless(os.path.exists(FACTORY_INDEX), 'no unpacked firmware 01.01.03.04 here')
     def test_factory_part(self):
         """Our line is recognised and taken out; any other change of index.html means "not the factory Fluidd"."""
@@ -659,6 +729,7 @@ class FluiddTest(unittest.TestCase):
                 ('fluidd', 'box.js', 'box'),
                 ('moonraker', 'metadata.py', 'ours, by the QIDI Box Sync project'),
                 ('moonraker', 'metadata.factory', 'factory'),
+                ('moonraker', 'thumbnail_move.py', 'thumbnail patch'),
             ):
                 os.makedirs(os.path.join(data, folder), exist_ok=True)
                 with open(os.path.join(data, folder, name), 'w', encoding='utf-8', newline='') as f:
@@ -674,15 +745,26 @@ class FluiddTest(unittest.TestCase):
                 ({}, 'connect the plugin to the printer first', True, False),
                 ({'index': index}, 'Not installed.', True, False),
                 ({'index': ours_index, 'meta': ours, box: 'box'}, 'Installed.', False, True),
+                ({'index': ours_index, 'meta': ours, box: 'box', 'old_patch': True}, ': file_manager.py.', True, True),
+                ({'index': ours_index, 'meta': ours, box: 'box', 'restart': None}, 'Installed.', False, True),
+                (
+                    {'index': ours_index, 'meta': ours, box: 'box', 'restart': 'pending\n'},
+                    'Installed. Moonraker still needs to restart',
+                    True,
+                    True,
+                ),
                 ({'index': old_index, 'meta': ours, box: 'old box'}, 'box.js, index.html.', True, True),
                 ({'index': index, 'meta': ours}, 'box.js, index.html.', True, True),
                 ({'index': ours_index, box: 'box'}, ': metadata.py.', True, True),
                 ({'index': ours_index, 'meta': 'older', box: 'box'}, ': metadata.py.', True, True),
                 ({'index': index + '<!-- -->'}, 'Fluidd on the printer', False, False),
             ):
+                applied = (files.get('meta') or files.get('index') == ours_index) and not files.get('old_patch')
                 paths = {
                     '.qidi_fluidd/index.html': files.get('index'),
                     '.qidi_box_sync/metadata.py': files.get('meta'),
+                    '.qidi_box_sync/thumbnail_move.applied': 'thumbnail patch' if applied else None,
+                    '.qidi_box_sync/moonraker.restart': files.get('restart', 'done\n') if applied else None,
                 }
                 paths[box] = files.get(box)
 
@@ -715,6 +797,12 @@ class FluiddTest(unittest.TestCase):
         self.assertIn('fea5d8481843b83a44d7d3a4d289052d  metadata.py', text)
         self.assertIn('verbose: True', text)
         self.assertNotIn(';', text.split('command: ')[1])  # Klipper's config takes " ;" for a comment
+        staged = '/home/mks/printer_data/config/.qidi_box_sync'
+        install = copy_cfg_text('metadata.py', '/home/mks', 'install')
+        self.assertIn(f'python3 {staged}/thumbnail_move.py install file_manager.py', install)
+        self.assertIn(f'cp {staged}/thumbnail_move.py {staged}/thumbnail_move.applied', install)
+        remove = copy_cfg_text('metadata.factory', '/home/mks', 'remove')
+        self.assertIn(f'python3 {staged}/thumbnail_move.py remove file_manager.py', remove)
 
     def test_plus5_paths(self):
         """On the Plus 5 the helper files work in /home/qidi."""

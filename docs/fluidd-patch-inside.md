@@ -44,8 +44,13 @@ Our `metadata.py` differs from the factory one in two places:
   and further got the details and thumbnail of plate 1;
 - `.gcode`: thumbnails are on (`'thumbnails'` in `SUPPORTED_DATA`).
 
-**Remove** goes back the same way: the line out of `index.html` first, then the `qidi_box_sync` folder, then the
-factory `metadata.py` through the same shell command, and `.qidi_box_sync/` is deleted.
+On the Q2, [the thumbnail patch](../moonraker/thumbnail_move.py) also updates `file_manager.py` so Moonraker saves
+the new thumbnail path when a `.gcode.3mf` file is renamed. It checks the factory file before making the change.
+
+**Remove** restores the Moonraker files, then removes the line from `index.html`, the Fluidd `qidi_box_sync` folder
+and the staged files in `.qidi_box_sync/`. The plugin restarts Moonraker once after writing any Moonraker files.
+Open Fluidd pages with this version of `box.js` reload when they detect a change to the Fluidd files. For a page
+still running an earlier version, reload it once.
 
 ## What box.js does in Fluidd
 

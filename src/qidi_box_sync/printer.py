@@ -304,6 +304,30 @@ class Printer:
             time.sleep(1)
         return state, message
 
+    def restart_moonraker(self):
+        """Request a Moonraker restart and wait until its file manager and Klipper connection are ready."""
+        try:
+            why = self.busy()
+            if why:
+                return _('The printer is busy (%s). Try again when it is idle.') % why
+            response = json.loads(self.request('/server/restart', b'', 'POST', timeout=5))
+            if response.get('result') != 'ok':
+                return _('Moonraker did not accept the restart request.')
+        except (OSError, ValueError, KeyError) as e:
+            return _('Could not restart Moonraker: %s') % e
+        # The endpoint acknowledges before the server closes its connections.
+        time.sleep(2)
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline:
+            try:
+                info = json.loads(self.request('/server/info', timeout=3))['result']
+                if 'file_manager' in info['components'] and info['klippy_state'] == 'ready':
+                    return None
+            except (OSError, ValueError, KeyError):
+                pass
+            time.sleep(1)
+        return _('Moonraker did not become ready after restarting.')
+
     def reboot(self):
         Printer.rebooted_at = time.time()
         self.request('/machine/reboot', b'', 'POST')

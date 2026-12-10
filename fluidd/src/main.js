@@ -20,6 +20,47 @@ import PrintDialog from './components/PrintDialog.vue';
 let mounted = [];
 let dialog = null;
 
+// Открытые вкладки подхватывают обновление или удаление патча, когда меняются его файлы.
+function watchPatch( script ){
+    const indexUrl = new URL( '../index.html', script.src );
+    const scripts = 'script[src="./assets/index-nyEzQB9T.js"]';
+    const patch = 'script[src^="./qidi_box_sync/box.js"]';
+    let revision = null;
+    async function check(){
+        try {
+            if( document.hidden || dialog ){
+                return;
+            }
+            const response = await fetch( indexUrl, { cache: 'no-store' } );
+            if( !response.ok ){
+                return;
+            }
+            const index = new DOMParser().parseFromString( await response.text(), 'text/html' );
+            if( !index.querySelector( scripts ) ){
+                return;
+            }
+            if( index.querySelector( patch )?.getAttribute( 'src' ) !== script.getAttribute( 'src' ) ){
+                location.reload();
+                return;
+            }
+            const box = await fetch( script.src, { method: 'HEAD', cache: 'no-store' } );
+            if( box.ok ){
+                const updated = box.headers.get( 'ETag' );
+                if( revision && updated && updated !== revision ){
+                    location.reload();
+                    return;
+                }
+                revision = updated;
+            }
+        } catch {
+            // Fluidd or Moonraker can be temporarily unavailable during the update.
+        } finally {
+            setTimeout( check, 10000 );
+        }
+    }
+    check();
+}
+
 // Компоненты Fluidd в сборке не глобальные, берем конструктор карточки у живого экземпляра на странице
 function findComponent( test ){
     let found = null;
@@ -167,4 +208,7 @@ function start(){
     mount();
 }
 
+if( document.currentScript ){
+    watchPatch( document.currentScript );
+}
 start();
