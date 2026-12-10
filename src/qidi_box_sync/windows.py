@@ -313,6 +313,7 @@ def fluidd_help():
                 'ul',
                 [
                     _('The plugin installs nothing by itself, only with the button.'),
+                    _('If Fluidd is already open, reload the page to see the change now.'),
                     _(
                         'If someone has already changed Fluidd on the printer, the plugin does not touch it and says why.'
                     ),

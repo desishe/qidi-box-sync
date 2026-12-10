@@ -80,6 +80,7 @@ Press "Remove": Fluidd is as it came from the factory again.
 ## Good to know
 
 - The plugin installs nothing by itself, only with the button.
+- If Fluidd is already open, reload the page to see the change now.
 - If someone has already changed Fluidd on the printer, the plugin does not touch it and says why.
 - A firmware update removes the patch. Install it again when the plugin supports the new firmware.
 - The print window picks slots by the filaments of the list on the printer. To have your filaments there too, upload

@@ -661,7 +661,9 @@ class FluiddTest(unittest.TestCase):
                 patch.object(FluiddFix, 'activate_moonraker', return_value=None) as activate,
                 patch.object(Window, 'confirm', return_value=True) as confirm,
             ):
-                self.assertEqual(FluiddFix.install().level, 'info')
+                result = FluiddFix.install()
+                self.assertEqual(result.level, 'info')
+                self.assertEqual('If Fluidd is already open' in result.text, bool(puts))
                 self.assertEqual(write.called, update_files)
                 self.assertEqual(activate.called, restart)
                 self.assertEqual([call.args[2] for call in put.call_args_list], puts)
@@ -680,7 +682,9 @@ class FluiddTest(unittest.TestCase):
             patch.object(FluiddFix, 'put') as put,
             patch.object(Window, 'confirm', return_value=True),
         ):
-            self.assertEqual(FluiddFix.remove().level, 'info')
+            result = FluiddFix.remove()
+            self.assertEqual(result.level, 'info')
+            self.assertNotIn('If Fluidd is already open', result.text)
             restore.assert_called_once_with(printer, 'metadata.factory', 'factory', None)
             activate.assert_called_once_with(printer)
             put.assert_not_called()

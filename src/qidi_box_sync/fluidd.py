@@ -345,7 +345,10 @@ class FluiddFix:
             failed = cls.activate_moonraker(printer)
             if failed:
                 return failed
-        return Result(_('The Fluidd patch is installed.'), 'info')
+        message = _('The Fluidd patch is installed.')
+        if steps:
+            message += ' ' + _('If Fluidd is already open, reload the page to see the change now.')
+        return Result(message, 'info')
 
     @classmethod
     def remove(cls):
@@ -402,4 +405,7 @@ class FluiddFix:
             if failed:
                 return failed
             printer.delete_config(STAGE, folder=True)  # Moonraker has the factory file: nothing of ours is left
-        return Result(_('The Fluidd patch was removed.'), 'info')
+        message = _('The Fluidd patch was removed.')
+        if fluidd:
+            message += ' ' + _('If Fluidd is already open, reload the page to see the change now.')
+        return Result(message, 'info')

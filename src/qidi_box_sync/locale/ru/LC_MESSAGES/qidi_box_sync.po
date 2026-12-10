@@ -674,6 +674,9 @@ msgstr "Fluidd patch установлен."
 msgid "The Fluidd patch was removed."
 msgstr "Fluidd patch удалён."
 
+msgid "If Fluidd is already open, reload the page to see the change now."
+msgstr "Если Fluidd уже открыт, обновите страницу, чтобы сразу увидеть изменения."
+
 msgid "Installed."
 msgstr "Установлен."
 
