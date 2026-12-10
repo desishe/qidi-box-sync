@@ -40,6 +40,9 @@ msgstr "по типу материала"
 msgid "slot not found"
 msgstr "слот не найден"
 
+msgid "Box slot is empty. Orca chooses the profile."
+msgstr "Слот Box пуст. Профиль выбирает Orca."
+
 msgid "ambiguous: %s"
 msgstr "неоднозначно: %s"
 

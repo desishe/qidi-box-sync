@@ -62,7 +62,18 @@ class SlotSync:
             [s for s in slots if s['present'] and norm_colour(s['color']) == c and s['type'].upper() == ft]
             for c, ft in zip(colours, types, strict=False)
         ]
-        if auto and (len(like) != len(current) or not all(like)):
+        # A direct sync can keep the old project filament at an empty tray's position. Only infer those
+        # placeholders when each occupied tray agrees with the project filament at the same position.
+        empty_positions = {}
+        if (
+            len(slots) == len(like) == len(current)
+            and any(like)
+            and all(not slot['present'] or slot in candidates for slot, candidates in zip(slots, like, strict=True))
+        ):
+            empty_positions = {i: slot['label'] for i, slot in enumerate(slots) if not slot['present']}
+            if empty_positions:
+                like = [[slot] if slot['present'] else [] for slot in slots]
+        if auto and (len(like) != len(current) or not (empty_positions or all(like))):
             return Result(_('The project does not look like a filament sync result, left alone.'), 'quiet')
 
         rows, plan, matched = [], [], []
@@ -101,25 +112,27 @@ class SlotSync:
                         options,
                         now,
                         target,
+                        False,
                     )
                 )
                 if target:
                     matched.append((i + 1, pick, s))
                 target = pick
             else:
-                turned_off = True
-                how = _('slot not found')
+                empty_slot = empty_positions.get(i)
+                how = _('Box slot is empty. Orca chooses the profile.') if empty_slot else _('slot not found')
                 rows.append(
                     (
-                        '%d' % (i + 1),
+                        '%d ← %s' % (i + 1, empty_slot) if empty_slot else '%d' % (i + 1),
                         '#' + (colours[i] if i < len(colours) else ''),
                         '',
                         now,
                         how,
-                        True,
+                        not empty_slot,
                         [],
                         now,
                         None,
+                        bool(empty_slot),
                     )
                 )
             if target and target != now:

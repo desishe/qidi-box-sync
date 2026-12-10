@@ -496,6 +496,61 @@ class VariantTest(unittest.TestCase):
         self.assertEqual(row[6], ['Generic ABS @Qidi Q2 0.4 nozzle', self.abs.name, small.name])
         self.assertEqual(put[-1], (1, small.name))
 
+    def test_auto_sync_keeps_project_filament_at_empty_slot(self):
+        slots = [
+            {
+                'label': label,
+                'color': color,
+                'type': 'ABS',
+                'present': present,
+                'code': self.abs.code,
+                'vendor': 'U3PRINT',
+                'name': 'ABS GeF',
+            }
+            for label, color, present in (
+                ('1A', '#111111', True),
+                ('1B', '#222222', True),
+                ('1C', '#FAFAFA', False),
+                ('1D', '#FAFAFA', True),
+            )
+        ]
+        printer = type('FakePrinter', (), {'problem': lambda self: None, 'slots': lambda self: slots})()
+        colours = ['#111111', '#222222', '#FAFAFA', '#FAFAFA']
+        types = ['ABS', 'ABS', 'PLA', 'ABS']
+        names = ['Generic ABS', 'Generic ABS', 'Generic PLA', 'Generic ABS']
+        plans, applied = [], []
+
+        def choose(rows, _note):
+            plans.append(rows)
+            return {i + 1: row[3] for i, row in enumerate(rows) if row[6]}
+
+        for owner, name, value in (
+            (OrcaApp, 'unsupported_model', lambda: None),
+            (OrcaApp, 'printer', lambda: printer),
+            (OrcaApp, 'project_filaments', lambda: names),
+            (OrcaApp, 'project_values', lambda key: colours if key == 'filament_colour' else types),
+            (OrcaApp, 'set_filament', lambda number, name: applied.append((number, name))),
+            (ProfileMatcher, 'for_printer', lambda: ProfileMatcher(self.profiles, {})),
+            (Window, 'plan', choose),
+        ):
+            self.addCleanup(setattr, owner, name, getattr(owner, name))
+            setattr(owner, name, staticmethod(value))
+        self.addCleanup(setattr, SlotSync, 'ignore_until', SlotSync.ignore_until)
+
+        for placeholder_type in ('PLA', 'ABS'):
+            with self.subTest(placeholder_type=placeholder_type):
+                types[2] = placeholder_type
+                applied.clear()
+                SlotSync.run(auto=True)
+                self.assertEqual(plans[-1][2][0], '3 ← 1C')
+                self.assertEqual(plans[-1][2][4], 'Box slot is empty. Orca chooses the profile.')
+                self.assertEqual(plans[-1][2][6], [])
+                self.assertEqual(applied, [(1, self.abs.name), (2, self.abs.name), (4, self.abs.name)])
+        colours[0] = '#333333'
+        plans.clear()
+        SlotSync.run(auto=True)
+        self.assertEqual(plans, [])
+
     def editor_with(self, profiles):
         """CodeEditor over these profiles; the notes it would write go to the returned dict."""
         written = {}

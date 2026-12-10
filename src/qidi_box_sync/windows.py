@@ -74,6 +74,7 @@ WINDOW_CSS = (
   .change details p, .change > p { margin: 2px 0 2px 16px; }
   .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
   tr.bad td { color: var(--qb-alert); }
+  .plan tr.empty-slot { background: rgba(245, 184, 0, 0.16); }
   .plan td:last-child { white-space: normal; min-width: 280px; }
 </style>"""
     % COMMON_CSS
@@ -419,7 +420,7 @@ class Window:
     @classmethod
     def plan(cls, rows, note):
         """The plan of Box filaments -> project: rows of (filament ← slot, colour, printer, profile, how, no profile —
-        red, choices, now, recommended), one per project filament in order. choices — the profiles of the list under
+        red, choices, now, recommended, empty slot), one per project filament in order. choices — the profiles of the list under
         "Profile", the one of the project first (fewer than two: no list, the profile as text); now — the profile in
         the project; recommended — the profile of the slot.
 
@@ -452,7 +453,7 @@ class Window:
             '<tr%s><td>%s</td><td><span class="swatch" style="background:%s"></span></td><td>%s</td><td>%s</td>'
             '<td class="how">%s</td></tr>'
             % (
-                ' class="bad"' if r[5] else '',
+                ' class="empty-slot"' if r[9] else ' class="bad"' if r[5] else '',
                 *(html.escape(str(x)) for x in r[:3]),
                 profile(i, r),
                 html.escape(str(r[4])),
