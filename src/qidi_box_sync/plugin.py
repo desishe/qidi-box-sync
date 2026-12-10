@@ -12,6 +12,7 @@ from .filament_base import FactorySelection
 from .fluidd import FluiddFix
 from .i18n import Lang, _
 from .orca_app import OrcaApp
+from .print_slots import PrintSlots
 from .tab import TabState, tab_page
 
 
@@ -57,8 +58,7 @@ class Work:
 
 
 def no_settings_ui():
-    """The settings page of both capabilities in Orca's Plugins, instead of its JSON editor: nothing is set there
-    (use_slot_link waits for OrcaSlicer #16961), all of it is on the tab."""
+    """Show a message in place of Orca's default JSON editor."""
     Lang.remember()
     return (
         '<style>body { margin: 0; padding: 12px 14px; font: 13px/1.5 var(--orca-font, system-ui, sans-serif); '
@@ -116,6 +116,52 @@ class SyncBoxSlots(orca.script.ScriptPluginCapabilityBase):
             return
         use_link = self._config().get('use_slot_link')
         Work.later(lambda: SlotSync.run(auto=True, use_slot_link=use_link), lambda r: OrcaApp.message(r.text, r.level))
+
+
+SlicingBase = getattr(getattr(orca, 'slicing', None), 'SlicingPipelineCapabilityBase', None)
+
+
+if SlicingBase is not None:
+
+    class ConfirmPrintSlots(orca.script.ScriptPluginCapabilityBase):
+        def get_name(self):
+            return 'Confirm QIDI Box print slots'
+
+        def has_config_ui(self):
+            return True
+
+        def get_config_ui(self):
+            return no_settings_ui()
+
+        def execute(self):
+            result = Work.now(lambda: Result(PrintSlots.confirm(), 'info'))
+            OrcaApp.message(result.text, result.level)
+            return orca.ExecutionResult.success(result.text)
+
+        def on_lifecycle_event(self, event, ctx):
+            project_changed = event in (
+                orca.LifecycleEvent.NewProject,
+                orca.LifecycleEvent.ProjectOpened,
+                orca.LifecycleEvent.ProjectClosed,
+            )
+            printer_changed = event == orca.LifecycleEvent.PresetSelected and getattr(ctx, 'msg', '') == 'printer'
+            if project_changed or printer_changed:
+                PrintSlots.approval = None
+
+    class PrintSlotPostProcessor(SlicingBase):
+        def get_name(self):
+            return PrintSlots.title
+
+        def has_config_ui(self):
+            return True
+
+        def get_config_ui(self):
+            return no_settings_ui()
+
+        def execute(self, ctx):
+            if ctx.step == orca.slicing.Step.psGCodePostProcess:
+                PrintSlots.postprocess(ctx)
+            return orca.ExecutionResult.success('')
 
 
 PagesBase = getattr(getattr(orca, 'pages', None), 'PagesPluginCapabilityBase', None)
@@ -206,5 +252,8 @@ class QidiBoxSync(orca.base):
             ip = ''
         orca.request_permissions(threading=True, network=['http://%s' % ip] if ip else [])
         orca.register_capability(SyncBoxSlots)
+        if SlicingBase is not None:
+            orca.register_capability(ConfirmPrintSlots)
+            orca.register_capability(PrintSlotPostProcessor)
         if PagesBase is not None:
             orca.register_capability(BoxTab)

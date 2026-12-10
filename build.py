@@ -39,6 +39,7 @@ ORDER = [
     'actions',
     'fluidd',
     'tab',
+    'print_slots',
     'plugin',
 ]
 

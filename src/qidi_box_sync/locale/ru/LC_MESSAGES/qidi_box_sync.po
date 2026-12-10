@@ -812,3 +812,42 @@ msgstr "%s — сейчас, рекомендуется"
 
 msgid "Choose a profile for each filament: the one marked \"now\" leaves it as it is. Colours stay as they are."
 msgstr "Выберите профиль для каждого пластика: пункт с пометкой «сейчас» оставляет его как есть. Цвета остаются как есть."
+
+msgid "QIDI Box print slots"
+msgstr "Слоты QIDI Box для печати"
+
+msgid "No occupied Box slots with filament codes."
+msgstr "В Box нет занятых слотов с кодом пластика."
+
+msgid "Choose a Box slot for each filament used in the print."
+msgstr "Выберите слот Box для каждого пластика, используемого в печати."
+
+msgid "Choose at least one occupied Box slot."
+msgstr "Выберите хотя бы один занятый слот Box."
+
+msgid "These assignments will be written into the G-code when this process uses QIDI Box print slots."
+msgstr "Эти назначения будут записаны в G-код, если для процесса включены слоты QIDI Box для печати."
+
+msgid "Box print slots confirmed."
+msgstr "Слоты Box для печати подтверждены."
+
+msgid "Confirm QIDI Box print slots in Plugins before exporting this process."
+msgstr "Перед экспортом этого процесса подтвердите слоты через «Confirm QIDI Box print slots» в меню плагинов."
+
+msgid "The printer or project filaments changed. Confirm the Box print slots again."
+msgstr "Принтер или пластики в проекте изменились. Подтвердите слоты Box заново."
+
+msgid "The Box slots changed. Confirm the Box print slots again."
+msgstr "Слоты Box изменились. Подтвердите их заново."
+
+msgid "The G-code has no PRINT_START or BOX_PRINT_START."
+msgstr "В G-коде нет команды PRINT_START или BOX_PRINT_START."
+
+msgid "The start G-code has an invalid EXTRUDER value."
+msgstr "В стартовом G-коде недопустимое значение EXTRUDER."
+
+msgid "Choose a Box slot for: %s."
+msgstr "Выберите слот Box для: %s."
+
+msgid "The G-code already assigns T%d to a different Box slot."
+msgstr "В G-коде для T%d уже назначен другой слот Box."

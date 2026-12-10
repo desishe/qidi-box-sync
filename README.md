@@ -2,7 +2,7 @@ English | [Русский](README.ru.md)
 
 # QIDI Box Sync
 
-An OrcaSlicer plugin for QIDI printers with the QIDI Box. All of it is on the **Q2 QidiBox** tab of Orca.
+An OrcaSlicer plugin for QIDI printers with the QIDI Box. Open the **Q2 QidiBox** tab for Box controls.
 
 | Printer     | Firmware    | Printer profile in Orca                           |
 |-------------|-------------|---------------------------------------------------|
@@ -52,6 +52,14 @@ The same help as on the tab, by its sections:
 - [My profiles](docs/my-profiles.md)
 - [Filament list on the printer](docs/filament-list.md)
 - [Fluidd patch](docs/fluidd-patch.md) and how it works inside: [Fluidd patch inside](docs/fluidd-patch-inside.md)
+
+## Box slots for Upload and Print
+
+In an advanced process preset, select **QIDI Box print slots** under **Slicing Pipeline Plugin**. In Orca's Plugins
+dialog, run **Confirm QIDI Box print slots**, choose a loaded slot for each filament used on the plate and review the
+commands. Export or use **Upload and Print** as usual. The assignments go into both plain G-code and the G-code
+inside a .gcode.3mf. Check the slots before reusing an exported file after moving spools.
+If the start G-code already assigns a different slot to the same tool, Orca stops the export and shows the conflict.
 
 ## Screenshots
 

@@ -56,6 +56,10 @@ def install():
     orca.plugin = lambda cls: cls
     orca.script = types.SimpleNamespace(ScriptPluginCapabilityBase=Base)
     orca.pages = types.SimpleNamespace(PagesPluginCapabilityBase=Base)
+    orca.slicing = types.SimpleNamespace(
+        SlicingPipelineCapabilityBase=Base,
+        Step=types.SimpleNamespace(psGCodePostProcess='psGCodePostProcess'),
+    )
     orca.LifecycleEvent = types.SimpleNamespace(PresetSelected='PresetSelected')
     orca.ExecutionResult = types.SimpleNamespace(success=lambda text: text)
     orca.host = types.SimpleNamespace(app_info=lambda: {'language': 'en'})
