@@ -749,8 +749,8 @@ msgstr "Поменяется профилей: %d; снимите галочку
 msgid "Nothing ticked, nothing changed."
 msgstr "Ничего не отмечено, ничего не изменилось."
 
-msgid "Red: no profile for the slot, the reason is under \"Found by\"."
-msgstr "Красным — для слота нет профиля, причина в столбце «Как найден»."
+msgid "Red: no automatic match. If a list is available, choose a profile manually."
+msgstr "Красным отмечены строки без рекомендации. Если есть список, выберите профиль вручную."
 
 msgid "— already there"
 msgstr "— уже стоит"
@@ -764,8 +764,8 @@ msgstr "В Orca добавлен и подключён ваш принтер, н
 msgid "On Prepare, in the Filament block, press the filament sync button."
 msgstr "На «Подготовке» в блоке «Материал» нажмите кнопку синхронизации материалов."
 
-msgid "The plugin picks your profiles by the code of each slot and shows a window with a profile for each filament: the recommended one is chosen, the one marked \"now\" leaves the filament as it is. Press \"Apply\". Red rows have no profile, the reason is under \"Found by\". The plugin does not set colours: Orca's sync does."
-msgstr "Плагин подберёт ваши профили по коду каждого слота и покажет окно с профилем для каждого пластика: выбран рекомендуемый, пункт с пометкой «сейчас» оставляет пластик как есть. Нажмите «Применить». Красные строки — без профиля, причина в столбце «Как найден». Цвета плагин не выставляет: их ставит синхронизация Orca."
+msgid "The plugin suggests profiles by slot code. To keep the current profile, choose the one marked \"in project\". Red rows have no recommendation. You can choose a profile manually. Click \"Apply\". Orca sets the colours during sync."
+msgstr "Плагин предлагает профили по коду слота. Чтобы оставить текущий профиль, выберите пункт с пометкой «в проекте». В красных строках нет рекомендации. Профиль можно выбрать вручную. Нажмите «Применить». Цвета задаёт Orca при синхронизации."
 
 msgid "If the window did not show, press \"Put into the project\" in \"Box slots\"."
 msgstr "Если окно не появилось, нажмите «Поставить в проект» в разделе «Слоты Box»."
@@ -831,11 +831,11 @@ msgstr "оставлен как в проекте"
 msgid "picked by hand"
 msgstr "выбран вручную"
 
-msgid "%s — now"
-msgstr "%s — сейчас"
+msgid "%s — in project"
+msgstr "%s — в проекте"
 
-msgid "%s — now, recommended"
-msgstr "%s — сейчас, рекомендуется"
+msgid "%s — in project, recommended"
+msgstr "%s — в проекте, рекомендуется"
 
-msgid "Choose a profile for each filament: the one marked \"now\" leaves it as it is. Colours stay as they are."
-msgstr "Выберите профиль для каждого пластика: пункт с пометкой «сейчас» оставляет его как есть. Цвета остаются как есть."
+msgid "To keep the current profile, choose the one marked \"in project\". Colours stay the same."
+msgstr "Чтобы оставить текущий профиль, выберите пункт с пометкой «в проекте». Цвета не изменятся."

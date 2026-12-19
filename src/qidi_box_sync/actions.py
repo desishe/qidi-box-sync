@@ -65,18 +65,27 @@ class SlotSync:
         # A direct sync can keep the old project filament at an empty tray's position. Only infer those
         # placeholders when each occupied tray agrees with the project filament at the same position.
         empty_positions = {}
+        if slots and slots[-1].get('external') and len(current) == len(slots) - 1:
+            slots = slots[:-1]  # a Box-only sync
         if (
             len(slots) == len(like) == len(current)
             and any(like)
             and all(not slot['present'] or slot in candidates for slot, candidates in zip(slots, like, strict=True))
         ):
             empty_positions = {i: slot['label'] for i, slot in enumerate(slots) if not slot['present']}
-            if empty_positions:
+            # Orca puts the external spool last in a full direct sync, even for identical types and colours.
+            if empty_positions or slots[-1].get('external'):
                 like = [[slot] if slot['present'] else [] for slot in slots]
         if auto and (len(like) != len(current) or not (empty_positions or all(like))):
             return Result(_('The project does not look like a filament sync result, left alone.'), 'quiet')
 
         rows, plan, matched = [], [], []
+        names = sorted((p.name for p in matcher.profiles if p.is_visible), key=str.casefold)
+
+        def choices_for(now, recommended=None):
+            first = [recommended, now] if recommended else [now]
+            return list(dict.fromkeys(first + names))
+
         turned_off = False  # a slot without a profile for want of one turned on, not for one code in several profiles
         used = set()  # slots already given to a filament of the project
         for i, now in enumerate(current):
@@ -84,21 +93,22 @@ class SlotSync:
             # their order, so they are given in that order too, each to one filament
             found = [s for s in (like[i] if i < len(like) else []) if s['label'] not in used]
             target = None
-            if found:
+            if any(s.get('external') for s in found) and len({s['code'] for s in found}) > 1:
+                how = _('ambiguous: %s') % ', '.join(s['label'] for s in found)
+                options = choices_for(now)
+                rows.append((str(i + 1), '#' + colours[i], '', now, how, True, options, now, None, False))
+            elif found:
                 s = found[0]
                 used.add(s['label'])
                 target, how = matcher.find(s)
                 turned_off |= target is None and not any(p.code == s['code'] for p in matcher.profiles)
-                # the list in the window: the profile of the project first, then the profile of the slot and its
-                # variants; a variant already in the project (put there by hand) stays chosen
-                variants = [
-                    p.name
+                # Keep a variant already chosen by hand, even when the main profile is recommended.
+                keep_variant = target and any(
+                    p.name == now and p.is_variant and p.code == s['code'] and p.base == base_name_of(target)
                     for p in matcher.profiles
-                    if target and p.is_variant and p.code == s['code'] and p.base == base_name_of(target)
-                ]
-                related = [target] + variants if target else []
-                options = [now] + [n for n in related if n != now] if target else []
-                pick = now if now in related else target
+                )
+                options = choices_for(now, target)
+                pick = now if keep_variant else target
                 if len({x['code'] for x in found}) > 1:
                     how += ' · ' + _('the slot by order among %s') % ', '.join(x['label'] for x in found)
                 rows.append(
@@ -129,7 +139,7 @@ class SlotSync:
                         now,
                         how,
                         not empty_slot,
-                        [],
+                        [] if empty_slot else choices_for(now),
                         now,
                         None,
                         bool(empty_slot),
@@ -144,12 +154,12 @@ class SlotSync:
             return Result(_('Nothing to change.'), 'quiet' if auto else 'info')
         # the window shows a slot without a profile even when nothing changes: the person has to fix it
         note = (
-            _('Choose a profile for each filament: the one marked "now" leaves it as it is. Colours stay as they are.')
+            _('To keep the current profile, choose the one marked "in project". Colours stay the same.')
             if choices
             else _('Nothing to change.')
         )
         if bad:
-            note += ' ' + _('Red: no profile for the slot, the reason is under "Found by".')
+            note += ' ' + _('Red: no automatic match. If a list is available, choose a profile manually.')
         if turned_off:
             note += ' ' + _(
                 'A profile not turned on in Orca: turn it on with "Add/Remove filament" in the filament list.'
@@ -195,6 +205,8 @@ class SlotSync:
             return Result(_('This Orca has no set_slot_link (OrcaSlicer #16961). Turn use_slot_link off.'), 'error')
         report = []
         for _number, name, s in matched:
+            if s.get('external'):
+                continue
             api(s['box'], s['slot'], name, s['color'], s['code'], s['color'])
             report.append(_('Slot %s linked to %s') % (s['label'], name))
         return Result('\n'.join(report), 'info')

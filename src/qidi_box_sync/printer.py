@@ -162,7 +162,7 @@ class Printer:
         return None
 
     def slots(self):
-        """Slots of the online boxes: [{label, box, slot, code, vendor, name, type, color, present}]."""
+        """Online Box slots, then the external spool if the printer identifies its filament."""
         objects = set(json.loads(self.request('/printer/objects/list'))['result']['objects'])
         status = self.query(
             'multi_color_controller'
@@ -172,7 +172,8 @@ class Printer:
                 if 'box_stepper slot%d' % n in objects
             )
         )
-        box = status['multi_color_controller']['box']
+        controller = status['multi_color_controller']
+        box = controller.get('box', {})
         slots = []
         for b in range(MAX_BOXES):
             if not box.get('box%d_is_online' % b):
@@ -194,6 +195,22 @@ class Printer:
                         'present': stepper.get('runout_button', 0) == 0,
                     }
                 )
+        info = (controller.get('extra') or {}).get('filament_info') or {}
+        colors = info.get('color_rgb_str') or []
+        color = colors if isinstance(colors, str) else next((c for c in colors if c), '')
+        if info.get('filament_id') and info.get('filament_type') and color:
+            slots.append(
+                {
+                    'label': _('external spool'),
+                    'external': True,
+                    'code': info['filament_id'],
+                    'vendor': info.get('vendor_str', ''),
+                    'name': info.get('filament_str', ''),
+                    'type': info['filament_type'],
+                    'color': color,
+                    'present': True,
+                }
+            )
         return slots
 
     def assigned(self):

@@ -229,10 +229,18 @@ class AssignedTest(unittest.TestCase):
         status = {'multi_color_controller': {'box': box, 'extra': extra}}
 
         class FakePrinter(Printer):
+            def request(self, path):
+                return b'{"result": {"objects": []}}'
+
             def query(self, objects):
                 return status
 
         printer = FakePrinter('1.2.3.4')
+        self.assertEqual(len(printer.slots()), 4)
+        extra['filament_info'].update(filament_type='PLA', color_rgb_str=['', '#123456'])
+        spool = printer.slots()[-1]
+        self.assertTrue(spool['external'])
+        self.assertEqual((spool['label'], spool['code'], spool['color']), ('external spool', 'QFA00', '#123456'))
         assigned = printer.assigned()
         self.assertEqual(assigned['QFD02'], {'slots': ['1A', '1B'], 'name': 'PLASKO PETG Basic'})
         self.assertEqual(assigned['QFA00']['slots'], ['external spool'])
@@ -485,7 +493,7 @@ class VariantTest(unittest.TestCase):
         picks[1] = small.name
         self.assertEqual(SlotSync.run().text, 'Nothing to change.')
         row = plans[0][0]
-        self.assertEqual((row[3], row[6], row[8]), (small.name, [small.name, self.abs.name], self.abs.name))
+        self.assertEqual((row[3], row[6][:2], row[8]), (small.name, [self.abs.name, small.name], self.abs.name))
         picks[1] = self.abs.name
         SlotSync.run()
         self.assertEqual(put, [(1, self.abs.name)])
@@ -494,8 +502,58 @@ class VariantTest(unittest.TestCase):
         SlotSync.run()
         row = plans[-1][0]
         self.assertEqual(row[3], self.abs.name)  # the recommended one chosen
-        self.assertEqual(row[6], ['Generic ABS @Qidi Q2 0.4 nozzle', self.abs.name, small.name])
+        self.assertEqual(row[6][:2], [self.abs.name, 'Generic ABS @Qidi Q2 0.4 nozzle'])
+        self.assertIn(small.name, row[6])
         self.assertEqual(put[-1], (1, small.name))
+
+    def test_manual_profile_without_recommendation(self):
+        rows = [
+            ('1A', '#ffffff', '', 'PLA', 'empty', False, [], 'PLA', None, True),
+            ('external spool', '#ffffff', 'PLA Basic', 'PLA', 'hidden', True, ['PLA', 'Matte'], 'PLA', None, False),
+        ]
+        with patch.object(Window, 'show', return_value={'ok': True, 'picks': {'2': 'Matte'}}) as show:
+            self.assertEqual(Window.plan(rows, ''), {2: 'Matte'})
+        page = show.call_args.args[0]
+        self.assertNotIn('data-pick="1"', page)
+        self.assertIn('data-pick="2" data-rec="" data-now="PLA" data-how="hidden"', page)
+        self.assertIn('<option value="PLA" selected>', page)
+
+    def test_external_spool_sync(self):
+        spool = {
+            'label': 'external spool',
+            'external': True,
+            'present': True,
+            'code': self.abs.code,
+            'type': 'ABS',
+            'color': '#FF88FF',
+            'vendor': 'U3PRINT',
+            'name': 'ABS GeF',
+        }
+        slots = [spool]
+        printer = type('FakePrinter', (), {'problem': lambda self: None, 'slots': lambda self: slots})()
+        plans, applied = [], []
+        for owner, name, value in (
+            (OrcaApp, 'unsupported_model', lambda: None),
+            (OrcaApp, 'printer', lambda: printer),
+            (OrcaApp, 'project_filaments', lambda: ['Generic ABS']),
+            (OrcaApp, 'project_values', lambda key: ['#FF88FF'] if key == 'filament_colour' else ['ABS']),
+            (OrcaApp, 'set_filament', lambda number, name: applied.append((number, name))),
+            (ProfileMatcher, 'for_printer', lambda: ProfileMatcher(self.profiles, {})),
+            (Window, 'plan', lambda rows, note: plans.append(rows) or ({1: rows[0][3]} if rows[0][6] else {})),
+        ):
+            self.addCleanup(setattr, owner, name, getattr(owner, name))
+            setattr(owner, name, staticmethod(value))
+        self.addCleanup(setattr, SlotSync, 'ignore_until', SlotSync.ignore_until)
+        SlotSync.run(auto=True)
+        self.assertIn('external spool', plans[-1][0][0])
+        self.assertEqual(applied, [(1, self.abs.name)])
+        slots.insert(0, dict(spool, label='1A', external=False, code='QFD99'))
+        applied.clear()
+        SlotSync.run(auto=True)
+        self.assertEqual(plans[-1][0][4], 'ambiguous: 1A, external spool')
+        self.assertEqual(plans[-1][0][6][0], 'Generic ABS')
+        self.assertIn(self.abs.name, plans[-1][0][6])
+        self.assertEqual(applied, [])
 
     def test_auto_sync_keeps_project_filament_at_empty_slot(self):
         slots = [
@@ -538,6 +596,7 @@ class VariantTest(unittest.TestCase):
             setattr(owner, name, staticmethod(value))
         self.addCleanup(setattr, SlotSync, 'ignore_until', SlotSync.ignore_until)
 
+        slots.append(dict(slots[0], label='external spool', external=True, color='#abcdef'))
         for placeholder_type in ('PLA', 'ABS'):
             with self.subTest(placeholder_type=placeholder_type):
                 types[2] = placeholder_type
@@ -547,10 +606,48 @@ class VariantTest(unittest.TestCase):
                 self.assertEqual(plans[-1][2][4], 'Box slot is empty. Orca chooses the profile.')
                 self.assertEqual(plans[-1][2][6], [])
                 self.assertEqual(applied, [(1, self.abs.name), (2, self.abs.name), (4, self.abs.name)])
+        colours.append('#ABCDEF')
+        types.append('ABS')
+        names.append('Generic ABS')
+        applied.clear()
+        SlotSync.run(auto=True)
+        self.assertEqual(plans[-1][2][6], [])
+        self.assertIn('external spool', plans[-1][4][0])
+        self.assertEqual(applied, [(n, self.abs.name) for n in (1, 2, 4, 5)])
+        # Full sync: two white PLA trays followed by a white external PLA with a different code.
+        petg = user_profile('PLASKO PETG Basic', 'box_code: QFD02', 'PETG')
+        pla = user_profile('Elegoo PLA Matte', 'box_code: QFD01')
+        hidden = Profile(fake_orca.FakePreset('QIDI PLA Basic', {'filament_type': ['PLA']}, system=True, visible=False))
+        tpu = user_profile('Generic TPU', '', 'TPU')
+        self.profiles = [petg, pla, hidden, self.abs, tpu]
+        colours[:] = ['#000000'] + ['#FFFFFF'] * 4
+        types[:] = ['PETG', 'PETG', 'PLA', 'PLA', 'PLA']
+        names[:] = ['Generic PETG'] * 2 + ['QIDI PLA Rapido'] * 3
+        for i, slot in enumerate(slots):
+            slot.update(
+                present=True, color=colours[i], type=types[i], code=['QFD02', 'QFD02', 'QFD01', 'QFD01', 'QFA00'][i]
+            )
+        applied.clear()
+        SlotSync.run(auto=True)
+        self.assertEqual(
+            [' '.join(row[0].split()) for row in plans[-1][2:]],
+            ['3 ← 1C QFD01', '4 ← 1D QFD01', '5 ← external spool QFA00'],
+        )
+        self.assertEqual(applied, [(1, petg.name), (2, petg.name), (3, pla.name), (4, pla.name)])
+        for row, now in zip(plans[-1], names, strict=True):
+            self.assertCountEqual(row[6], [now, pla.name, petg.name, self.abs.name, tpu.name])
+        self.assertEqual(plans[-1][4][3], 'QIDI PLA Rapido')
+        Window.plan = staticmethod(lambda rows, note: {1: self.abs.name, 5: tpu.name})
+        applied.clear()
+        SlotSync.run(auto=True)
+        self.assertEqual(applied, [(1, self.abs.name), (5, tpu.name)])
+        Window.plan = staticmethod(choose)
         colours[0] = '#333333'
         plans.clear()
         SlotSync.run(auto=True)
         self.assertEqual(plans, [])
+        SlotSync.run()
+        self.assertIn(tpu.name, plans[-1][0][6])
 
     def editor_with(self, profiles):
         """CodeEditor over these profiles; the notes it would write go to the returned dict."""

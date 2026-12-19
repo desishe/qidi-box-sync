@@ -136,10 +136,9 @@ def help_body():
                 ),
                 (
                     _(
-                        'The plugin picks your profiles by the code of each slot and shows a window with a profile for '
-                        'each filament: the recommended one is chosen, the one marked "now" leaves the filament as it '
-                        'is. Press "Apply". Red rows have no profile, the reason is under "Found by". The plugin does '
-                        "not set colours: Orca's sync does."
+                        'The plugin suggests profiles by slot code. To keep the current profile, choose the one marked '
+                        '"in project". Red rows have no recommendation. You can choose a profile manually. Click "Apply". '
+                        'Orca sets the colours during sync.'
                     ),
                     'help_sync_plan.webp',
                 ),
@@ -421,7 +420,7 @@ class Window:
     def plan(cls, rows, note):
         """The plan of Box filaments -> project: rows of (filament ← slot, colour, printer, profile, how, no profile —
         red, choices, now, recommended, empty slot), one per project filament in order. choices — the profiles of the list under
-        "Profile", the one of the project first (fewer than two: no list, the profile as text); now — the profile in
+        "Profile", the recommendation first (fewer than two: no list, the profile as text); now — the profile in
         the project; recommended — the profile of the slot.
 
         {number: profile chosen in its list} when Apply was pressed, or None when cancelled."""
@@ -429,9 +428,9 @@ class Window:
 
         def label(r, n):
             if n == r[7] and n == r[8]:
-                return _('%s — now, recommended') % n
+                return _('%s — in project, recommended') % n
             if n == r[7]:
-                return _('%s — now') % n
+                return _('%s — in project') % n
             return _('%s — recommended') % n if n == r[8] else n
 
         def profile(i, r):
@@ -439,7 +438,7 @@ class Window:
                 return html.escape(label(r, r[6][0]) if r[6] else str(r[3]))
             return '<select data-pick="%d" data-rec="%s" data-now="%s" data-how="%s">%s</select>' % (
                 i + 1,
-                html.escape(r[8]),
+                html.escape(r[8] or ''),
                 html.escape(r[7]),
                 html.escape(r[4]),
                 ''.join(
@@ -466,7 +465,10 @@ class Window:
         script = """<script>
 var T = %s;
 function how(s) {
-  s.closest('tr').querySelector('.how').textContent = s.value === s.dataset.rec ? s.dataset.how :
+  var row = s.closest('tr');
+  var unresolved = !s.dataset.rec && s.value === s.dataset.now;
+  row.classList.toggle('bad', unresolved);
+  row.querySelector('.how').textContent = unresolved || s.value === s.dataset.rec ? s.dataset.how :
     s.value === s.dataset.now ? T.kept : T.hand;
 }
 document.querySelectorAll('[data-pick]').forEach(function (s) { s.onchange = function () { how(s); }; how(s); });
