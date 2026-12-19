@@ -3,6 +3,15 @@
 Versions: the plugin and Python use PEP 440 (`1.0.0b1`), git tags and releases — Semantic Versioning
 (`v1.0.0-beta.1`); both name the same version.
 
+## 1.0.9 — 2026-12-19
+
+- Box slots: OrcaSlicer 2.5.4 can sync the external spool. The plugin matches its profile by code, even when
+  a Box slot has the same type and colour in a full sync.
+- You can choose any enabled profile compatible with your printer, even for a different material. The profile
+  marked "in project" keeps your current choice. Empty Box slots are yellow and keep the profile Orca assigned.
+- Fluidd patch on the Q2: renaming a `.gcode.3mf` file now keeps its thumbnail. Update the patch on the
+  Q2 QidiBox tab to get the fix. The plugin restarts Moonraker once if its files change.
+
 ## 1.0.8 — 2026-12-09
 
 - QIDI Max4 on firmware 01.01.07.02 (`Qidi X-Max 4` in Orca), not tested on a printer yet. Checked against the
