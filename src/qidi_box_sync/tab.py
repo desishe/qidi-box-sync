@@ -472,7 +472,7 @@ def tab_page():
     )
     script = TAB_JS.replace('__TEXTS__', json.dumps(texts, ensure_ascii=False).replace('</', '<\\/'))
     return """<!doctype html><html><head><meta charset="utf-8"><style>%s%s</style></head><body><div class="layout">
-<nav class="side"><h2>Q2 QidiBox</h2><span id="status" class="muted"></span><span id="link"></span><span id="fw"></span>%s
+<nav class="side"><h2>QIDI Box Sync</h2><span id="status" class="muted"></span><span id="link"></span><span id="fw"></span>%s
 <button class="secondary" id="refresh">%s</button></nav>
 <div class="tab"><div id="error" class="result error" hidden></div><div id="result" class="result" hidden></div>
 <div id="main">%s</div><p class="disclaimer muted">%s</p></div></div><script>%s</script></body></html>""" % (

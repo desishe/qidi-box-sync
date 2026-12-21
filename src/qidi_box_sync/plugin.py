@@ -63,13 +63,13 @@ def no_settings_ui():
     return (
         '<style>body { margin: 0; padding: 12px 14px; font: 13px/1.5 var(--orca-font, system-ui, sans-serif); '
         'color: var(--orca-fg, inherit); }</style><p>%s</p>'
-        % html.escape(_('No settings here: all of it is on the Q2 QidiBox tab.'))
+        % html.escape(_('No settings here: all of it is on the QIDI Box Sync tab.'))
     )
 
 
 class SyncBoxSlots(orca.script.ScriptPluginCapabilityBase):
     """Puts the profiles matched by code into the project: by itself right after Orca's filament sync, or from the
-    Plugins dialog. The rest is on the Q2 QidiBox tab."""
+    Plugins dialog. The rest is on the QIDI Box Sync tab."""
 
     def get_name(self):
         # Orca keys the capability's stored settings by this name, so it does not follow the UI language.
@@ -130,7 +130,7 @@ if PagesBase is not None:
         def get_name(self):
             # unique among plugins: Orca refuses a second Pages capability of the same name (QIDI Box Manager
             # has a tab 'QIDI Box')
-            return 'Q2 QidiBox'
+            return 'QIDI Box Sync'
 
         def has_config_ui(self):
             return True

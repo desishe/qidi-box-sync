@@ -30,7 +30,7 @@ or QIDI Max4 on firmware 01.01.07.02, the printer added in Orca with its network
    Unpack the folder qidi_box_sync into orca_plugins there (create orca_plugins if there is none):
    you get orca_plugins/qidi_box_sync/qidi_box_sync.py
 2. Restart OrcaSlicer, open Plugins (the menu ≡ next to File; on macOS File > Plugins), tick QIDI Box Sync.
-3. Orca asks for permissions: allow them. The tab "Q2 QidiBox" appears next to Prepare, Preview, Device.
+3. Orca asks for permissions: allow them. The tab "QIDI Box Sync" appears next to Prepare, Preview, Device.
 4. On the tab: "Help".
 
 A new version: unpack it over the old folder.
@@ -61,7 +61,7 @@ QIDI Box Sync {version} - плагин OrcaSlicer для QIDI Q2, Plus 5 и Max4
 2. Перезапустите OrcaSlicer, откройте «Плагины» (меню ≡ рядом с «Файлом»; на macOS Файл > Плагины),
    отметьте QIDI Box Sync.
 3. Orca спросит разрешения - разрешите. Рядом с «Подготовкой», «Предпросмотром», «Принтером» появится
-   вкладка «Q2 QidiBox».
+   вкладка «QIDI Box Sync».
 4. На вкладке - «Как пользоваться».
 
 Новая версия: распакуйте её поверх старой папки.

@@ -2,7 +2,7 @@ English | [Русский](README.ru.md)
 
 # QIDI Box Sync
 
-An OrcaSlicer plugin for QIDI printers with the QIDI Box. All of it is on the **Q2 QidiBox** tab of Orca.
+An OrcaSlicer plugin for QIDI printers with the QIDI Box. All of it is on the **QIDI Box Sync** tab of Orca.
 
 | Printer     | Firmware    | Printer profile in Orca                           |
 |-------------|-------------|---------------------------------------------------|
@@ -38,7 +38,7 @@ The same on Windows, macOS and Linux:
    the latest version ([all releases](https://github.com/desishe/qidi-box-sync/releases)).
 2. In OrcaSlicer open Plugins: the menu ≡ next to File (on macOS File > Plugins). There the arrow of "Install plugin"
    > "Install local plugin", then the button itself, pick the file.
-3. Allow the permissions Orca asks for. The tab **Q2 QidiBox** appears next to Prepare, Preview, Device.
+3. Allow the permissions Orca asks for. The tab **QIDI Box Sync** appears next to Prepare, Preview, Device.
 
 A newer .whl installs the same way and replaces the old one. To put the plugin in by hand there is
 [qidi_box_sync.zip](https://github.com/desishe/qidi-box-sync/releases/latest/download/qidi_box_sync.zip) with
